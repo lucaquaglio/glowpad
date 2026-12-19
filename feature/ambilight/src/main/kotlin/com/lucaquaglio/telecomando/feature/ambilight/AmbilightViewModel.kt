@@ -46,6 +46,7 @@ class AmbilightViewModel internal constructor(
     private val mode = ConfirmedValue(ambilight::mode)
     private val brightness = ConfirmedValue(ambilight::brightness)
     private val failed = MutableStateFlow(false)
+    private var changes = 0
 
     /** One event per failed change, consumed once. */
     private val _failures = Channel<Unit>(Channel.BUFFERED)
@@ -70,8 +71,10 @@ class AmbilightViewModel internal constructor(
     private fun report(change: suspend () -> Boolean) {
         // Undispatched: the new value shows before a second tap can build on the old one.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val id = ++changes
             val taken = change()
-            failed.value = !taken
+            // A refused change answers only after reading the TV's value back; by then a newer one may have worked.
+            if (id == changes) failed.value = !taken
             if (!taken) _failures.send(Unit)
         }
     }
