@@ -1,7 +1,6 @@
 package com.lucaquaglio.telecomando.feature.pairing
 
-import androidx.compose.foundation.background
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
@@ -19,18 +18,20 @@ import org.robolectric.annotation.GraphicsMode
 class PairingScreenshotTest {
     private fun snap(name: String, state: PairingUiState, permission: Boolean = true) =
         captureRoboImage("src/test/screenshots/$name.png") {
+            // A Surface like the app's Scaffold, so text gets the theme's content colour.
             TelecomandoTheme {
-                PairingContent(
-                    state = state,
-                    hasNetworkPermission = permission,
-                    onRequestPermission = {},
-                    onSelect = {},
-                    onSearchAgain = {},
-                    onManualAddressChange = {},
-                    onAddManual = {},
-                    onContinue = {},
-                    modifier = Modifier.background(TelecomandoColors.Ink),
-                )
+                Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
+                    PairingContent(
+                        state = state,
+                        hasNetworkPermission = permission,
+                        onRequestPermission = {},
+                        onSelect = {},
+                        onSearchAgain = {},
+                        onManualAddressChange = {},
+                        onAddManual = {},
+                        onContinue = {},
+                    )
+                }
             }
         }
 
