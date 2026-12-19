@@ -53,14 +53,6 @@ jobs:
           path: "**/build/test-results/**/*.xml"
           retention-days: 7
 
-      # TEMPORARY (PR #10): print the new pairing_searching screenshot so it can be committed.
-      - name: Dump changed screenshots
-        if: failure()
-        run: |
-          for f in $(find . -path '*/build/outputs/roborazzi/*' -name '*_actual.png'); do
-            echo "IMG $f"; base64 -w0 "$f"; echo; echo "END $f"
-          done
-
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
