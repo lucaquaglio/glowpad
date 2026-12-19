@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.telecomando.android.application.compose)
     alias(libs.plugins.telecomando.hilt)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -34,7 +35,13 @@ android {
     }
 }
 
+baselineProfile {
+    // The classes used at start-up go first in the app, so fewer pages are read from storage.
+    dexLayoutOptimization = true
+}
+
 dependencies {
+    baselineProfile(projects.benchmark)
     implementation(projects.core.designsystem)
     implementation(projects.core.model)
     implementation(projects.core.data)
@@ -47,6 +54,7 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

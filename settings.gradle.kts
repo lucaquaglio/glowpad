@@ -26,6 +26,7 @@ rootProject.name = "telecomando-oled"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":app")
+include(":benchmark")
 include(":core:designsystem")
 include(":core:model")
 include(":core:network")
