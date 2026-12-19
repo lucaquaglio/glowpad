@@ -1,7 +1,6 @@
 package com.lucaquaglio.telecomando.feature.widget
 
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.glance.appwidget.updateAll
 import com.lucaquaglio.telecomando.core.data.connection.BackgroundAccess
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
@@ -16,13 +15,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-/** The line under the TV's name: what the last tap did. */
-internal data class WidgetStatus(@StringRes val text: Int, val number: Int? = null)
 
 internal fun QuickResult.status(): WidgetStatus = when (this) {
     QuickResult.TvOn -> WidgetStatus(R.string.widget_tv_on)
@@ -51,30 +45,29 @@ internal class WidgetCommands @Inject constructor(
 ) {
     val tv: Flow<PairedTv?> = store.currentTv
 
-    private val _status = MutableStateFlow<WidgetStatus?>(null)
-    val status: StateFlow<WidgetStatus?> = _status.asStateFlow()
+    private val taps = TapStatus()
+    val status: StateFlow<WidgetStatus?> = taps.shown
 
     /** Outlives the broadcast that brought the tap. */
     fun run(command: QuickCommand) {
+        val tap = taps.tapped()
         val tapped = scope.async { connection.selected() }
         scope.launch {
             access.request {
                 val tv = tapped.await() ?: return@request
                 // Stays connected for a while, so that the next taps on volume are quick.
                 val following = launch { connection.state.collect {} }
-                show(WidgetStatus(R.string.widget_sending))
-                val result = remote.run(command, tv, connection.check(tv)).status()
-                show(result)
+                show(tap, WidgetStatus(R.string.widget_sending))
+                show(tap, remote.run(command, tv, connection.check(tv)).status())
                 delay(SHOWN_FOR)
-                // Unless a newer tap has its own.
-                if (_status.compareAndSet(result, null)) RemoteWidget().updateAll(context)
+                show(tap, null)
                 following.cancel()
             }
         }
     }
 
-    private suspend fun show(status: WidgetStatus) {
-        _status.value = status
+    private suspend fun show(tap: Int, status: WidgetStatus?) {
+        taps.show(tap, status)
         RemoteWidget().updateAll(context)
     }
 

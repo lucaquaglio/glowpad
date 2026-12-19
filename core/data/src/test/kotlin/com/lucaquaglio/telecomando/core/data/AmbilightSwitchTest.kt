@@ -4,6 +4,8 @@ import com.lucaquaglio.telecomando.core.data.ambilight.AmbilightMode
 import com.lucaquaglio.telecomando.core.data.ambilight.AmbilightRepository
 import com.lucaquaglio.telecomando.core.data.ambilight.AmbilightSwitch
 import com.lucaquaglio.telecomando.core.model.PairedTv
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,7 +16,10 @@ class AmbilightSwitchTest {
     private var accepts = true
     private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
     private val ambilight = object : AmbilightRepository {
-        override suspend fun mode() = shown
+        override suspend fun mode(): AmbilightMode? {
+            delay(100)
+            return shown
+        }
 
         override suspend fun setMode(mode: AmbilightMode): Boolean {
             if (accepts) shown = mode
@@ -48,6 +53,15 @@ class AmbilightSwitchTest {
         assertEquals(false, switch.toggle(tv))
         assertEquals(true, switch.toggle(tv))
         assertEquals(AmbilightMode.FollowVideo, shown)
+    }
+
+    @Test
+    fun `two quick taps undo each other`() = runTest {
+        shown = AmbilightMode.Lounge
+        val first = async { switch.toggle(tv) }
+        val second = async { switch.toggle(tv) }
+        assertEquals(listOf(false, true), listOf(first.await(), second.await()))
+        assertEquals(AmbilightMode.Lounge, shown)
     }
 
     @Test
