@@ -26,7 +26,9 @@ for the keys in the mock.
   certificate, and the same credentials still worked. The app must find a paired TV again by its certificate and must
   not ask for a new pairing.
 
-### Endpoints the app uses
+### Endpoints for the roadmap
+
+What the spike proved, for the work items that build on it. The Ambilight and settings calls arrive with WI-13.
 
 | Call | Used for | Result on the 65OLED803 | Median |
 | --- | --- | --- | --- |
