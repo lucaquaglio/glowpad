@@ -5,5 +5,6 @@ plugins {
 
 dependencies {
     api(projects.core.model)
-    implementation(projects.core.network)
+    api(projects.core.network)
+    implementation(libs.kotlinx.coroutines.android)
 }

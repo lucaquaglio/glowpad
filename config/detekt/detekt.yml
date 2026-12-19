@@ -19,3 +19,6 @@ style:
     excludes: ['**/test/**', '**/androidTest/**', '**/designsystem/**']
   UnusedPrivateFunction:
     ignoreAnnotated: ['Preview']
+  # Wire protocols (SSDP, HTTP headers) are clearer with explicit \r\n escapes.
+  StringShouldBeRawString:
+    active: false

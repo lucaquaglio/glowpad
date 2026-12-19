@@ -19,12 +19,14 @@ import androidx.navigation3.ui.NavDisplay
 import com.lucaquaglio.telecomando.R
 import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.telecomando.core.designsystem.component.TvPreview
+import com.lucaquaglio.telecomando.feature.pairing.PairingScreen
+import com.lucaquaglio.telecomando.feature.pairing.navigation.PairingRoute
 import com.lucaquaglio.telecomando.feature.remote.navigation.RemoteRoute
 
 /** Root composable: hosts the Navigation 3 back stack. Screens are plugged in by later work items. */
 @Composable
 fun TelecomandoApp(modifier: Modifier = Modifier) {
-    val backStack = rememberNavBackStack(RemoteRoute)
+    val backStack = rememberNavBackStack(PairingRoute)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -34,6 +36,9 @@ fun TelecomandoApp(modifier: Modifier = Modifier) {
             onBack = { backStack.removeLastOrNull() },
             modifier = Modifier.fillMaxSize().padding(padding),
             entryProvider = entryProvider {
+                entry<PairingRoute> {
+                    PairingScreen(onContinue = { backStack.add(RemoteRoute) })
+                }
                 entry<RemoteRoute> {
                     Column(
                         modifier = Modifier.fillMaxSize().testTag("placeholder"),
