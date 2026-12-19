@@ -327,6 +327,14 @@ class Handler(BaseHTTPRequestHandler):
         component = ((body or {}).get("intent") or {}).get("component") or {}
         TV.activity = {"component": component}
         TV.event(f"LAUNCH {component.get('packageName')}")
+        query = (body["intent"].get("extras") or {}).get("query", "") if component else ""
+        if component.get("packageName") == "com.google.android.katniss" and query.startswith("HDMI"):
+            # Like the real TV: the Assistant is in front for about two seconds, then the TV app shows the input.
+            def switch():
+                with TV.lock:
+                    TV.activity = {"component": {"packageName": "org.droidtv.playtv", "className": "org.droidtv.playtv.PlayTvActivity"}}
+                    TV.event(f"INPUT {query}")
+            threading.Timer(2, switch).start()
         self.send_json(200)
 
     def get_applications(self):

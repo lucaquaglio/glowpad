@@ -21,10 +21,13 @@ import com.lucaquaglio.telecomando.feature.ambilight.accent
 import com.lucaquaglio.telecomando.feature.ambilight.glow
 import com.lucaquaglio.telecomando.feature.remote.R as RemoteR
 import com.lucaquaglio.telecomando.feature.remote.RemoteScreen
+import com.lucaquaglio.telecomando.feature.sources.R as SourcesR
+import com.lucaquaglio.telecomando.feature.sources.SourcesControls
 
 private enum class MainTab(@param:StringRes val title: Int) {
     Remote(RemoteR.string.remote_tab),
     Ambilight(AmbilightR.string.ambilight_tab),
+    Sources(SourcesR.string.sources_tab),
 }
 
 /**
@@ -45,6 +48,7 @@ internal fun MainTabs(onPairAgain: () -> Unit, ambilight: AmbilightViewModel = h
             otherTab = when (tab) {
                 MainTab.Remote -> null
                 MainTab.Ambilight -> { enabled -> AmbilightControls(state, enabled, ambilight) }
+                MainTab.Sources -> { enabled -> SourcesControls(enabled, state.accent) }
             },
         )
         TelecomandoTabBar(
