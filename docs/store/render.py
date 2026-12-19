@@ -13,9 +13,12 @@ ROOT = HERE.parent.parent
 FONT = (ROOT / "core/designsystem/src/main/res/font/hanken_grotesk.ttf").as_uri()
 # The launcher icon's foreground, cropped to what a launcher shows.
 ICON = """<svg viewBox="18 18 72 72" width="{size}" height="{size}">
-<path fill="#FF7A3D" fill-opacity=".6" d="M24,40h10v28h-10z"/><path fill="#2EC5D3" fill-opacity=".6" d="M74,40h10v28h-10z"/>
-<path fill="#9B5CFF" fill-opacity=".53" d="M34,30h40v8h-40z"/>
-<path fill="#0A090D" stroke="#F2EFF7" stroke-width="2" d="M32,38h44v32h-44z"/><path fill="#F2EFF7" d="M46,74h16v3h-16z"/></svg>"""
+<g fill="none" stroke-width="13">
+<path stroke="#FF7A3D" d="M35.48,68.47A23.5,23.5 0 0 1 35.48,39.53"/>
+<path stroke="#9B5CFF" d="M39.53,35.48A23.5,23.5 0 0 1 68.47,35.48"/>
+<path stroke="#2EC5D3" d="M72.52,39.53A23.5,23.5 0 0 1 72.52,68.47"/>
+<path stroke="#4A4558" d="M68.47,72.52A23.5,23.5 0 0 1 39.53,72.52"/></g>
+<circle fill="#F2EFF7" cx="54" cy="54" r="9"/></svg>"""
 SHOTS = [
     ("remote", "remote_connected", "Your TV remote, on your phone", "Il telecomando, sul tuo telefono"),
     ("ambilight", "ambilight_follow_video", "Ambilight, just as you like it", "Ambilight come piace a te"),
@@ -50,8 +53,8 @@ def main(browser):
     glow = ("body{gap:56px;background:radial-gradient(circle at 12% 50%,#7a3f2b,transparent 42%),"
             "radial-gradient(circle at 88% 50%,#1c5f68,transparent 42%),"
             "radial-gradient(circle at 50% 0,#4b3379,transparent 50%),#17151F}"
-            "h1{font-size:76px;line-height:1.05;font-weight:700}")
-    draw(browser, page(ICON.format(size=300) + "<h1>Telecomando<br>OLED</h1>", glow), HERE / "feature.png", 1024, 500)
+            "h1{font-size:112px;line-height:1.05;font-weight:700}")
+    draw(browser, page(ICON.format(size=300) + "<h1>Glowpad</h1>", glow), HERE / "feature.png", 1024, 500)
     css = ("body{flex-direction:column;gap:56px;background:radial-gradient(circle at 50% 0,#3a2b5c,#17151F 55%)}"
            "h1{font-size:76px;text-align:center;padding:0 80px;font-weight:700;line-height:1.1}"
            "img{max-width:1200px;max-height:2080px;border-radius:64px;border:3px solid #34303F}")

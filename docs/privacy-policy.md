@@ -1,8 +1,8 @@
 # Privacy policy
 
-**Telecomando OLED** · _Italiano più sotto_
+**Glowpad** · _Italiano più sotto_
 
-Telecomando OLED controls a Philips Android TV from your phone. It has no account, no ads, no analytics and no server of
+Glowpad controls a Philips Android TV from your phone. It has no account, no ads, no analytics and no server of
 its own: **what you do in the app goes to your TV, over your own network, and nowhere else.**
 
 ## What the app sends to your TV
@@ -36,7 +36,7 @@ CONTACT_EMAIL · Last updated: 2026-12-19
 
 # Informativa sulla privacy
 
-Telecomando OLED controlla una TV Philips con Android TV dal telefono. Non ha account, pubblicità, statistiche d'uso né
+Glowpad controlla una TV Philips con Android TV dal telefono. Non ha account, pubblicità, statistiche d'uso né
 un proprio server: **ciò che fai nell'app arriva alla tua TV, attraverso la tua rete, e da nessun'altra parte.**
 
 ## Cosa invia l'app alla TV
