@@ -1,7 +1,6 @@
 package com.lucaquaglio.telecomando.feature.pairing
 
 import androidx.compose.material3.Surface
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
 import com.lucaquaglio.telecomando.core.model.DiscoveredTv
@@ -17,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class PairingScreenshotTest {
     private fun snap(name: String, state: PairingUiState, permission: Boolean = true) =
-        captureRoboImage("src/test/screenshots/$name.png") {
+        captureStill("src/test/screenshots/$name.png") {
             // A Surface like the app's Scaffold, so text gets the theme's content colour.
             TelecomandoTheme {
                 Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
@@ -60,7 +59,7 @@ class PairingScreenshotTest {
     @Test
     fun permissionNeeded() = snap("pairing_permission", PairingUiState(), permission = false)
 
-    private fun snapPin(name: String, state: PinUiState) = captureRoboImage("src/test/screenshots/$name.png") {
+    private fun snapPin(name: String, state: PinUiState) = captureStill("src/test/screenshots/$name.png") {
         TelecomandoTheme {
             Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
                 PinContent(state = state, onPinChange = {}, onPair = {}, onRetry = {})
