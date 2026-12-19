@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import com.lucaquaglio.telecomando.core.data.ambilight.AmbilightRepository
+import com.lucaquaglio.telecomando.core.data.ambilight.ConnectionAmbilightRepository
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
 import com.lucaquaglio.telecomando.core.data.connection.DefaultTvClientFactory
 import com.lucaquaglio.telecomando.core.data.connection.TvClientFactory
@@ -62,6 +64,9 @@ internal interface DataModule {
 
     @Binds
     fun appLauncher(impl: ConnectionAppLauncher): AppLauncher
+
+    @Binds
+    fun ambilightRepository(impl: ConnectionAmbilightRepository): AmbilightRepository
 
     companion object {
         @Provides
