@@ -9,4 +9,4 @@ data class DiscoveredTv(
     val supported: Boolean = true,
 )
 
-enum class DiscoverySource { Mdns, Ssdp, Manual }
+enum class DiscoverySource { Mdns, Ssdp, Scan, Manual }
