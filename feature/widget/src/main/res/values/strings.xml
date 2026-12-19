@@ -1,0 +1,19 @@
+<resources>
+    <string name="widget_name">TV remote</string>
+    <string name="widget_description">Power, volume and Ambilight of your Philips TV</string>
+    <string name="widget_power">Turn the TV on or off</string>
+    <string name="widget_volume_down">Volume down</string>
+    <string name="widget_volume_up">Volume up</string>
+    <string name="widget_ambilight">Turn Ambilight on or off</string>
+    <string name="widget_no_tv">No TV yet: tap to add one</string>
+    <string name="widget_sending">Sending…</string>
+    <string name="widget_tv_on">TV on</string>
+    <string name="widget_tv_off">TV off</string>
+    <string name="widget_volume">Volume %1$d</string>
+    <string name="widget_muted">Muted</string>
+    <string name="widget_sent">Sent</string>
+    <string name="widget_ambilight_on">Ambilight on</string>
+    <string name="widget_ambilight_off">Ambilight off</string>
+    <string name="widget_not_connected">The TV doesn\'t answer</string>
+    <string name="widget_failed">The TV didn\'t do it</string>
+</resources>
