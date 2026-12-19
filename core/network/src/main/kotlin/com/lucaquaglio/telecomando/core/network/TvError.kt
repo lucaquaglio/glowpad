@@ -14,6 +14,15 @@ sealed interface TvError {
     /** The TV presented a different certificate from the one seen at pairing. */
     data object CertificateMismatch : TvError
 
+    /** The PIN typed at pairing doesn't match the one on the TV. */
+    data object WrongPin : TvError
+
+    /** The TV refused to pair, with its own error code (for example the PIN timed out). */
+    data class PairingRefused(val code: String) : TvError
+
+    /** This phone couldn't read or write the pairing (disk full, Keystore unavailable). */
+    data object Storage : TvError
+
     /** The TV answered with an unexpected HTTP status. */
     data class Http(val status: Int) : TvError
 
