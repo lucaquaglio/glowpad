@@ -5,14 +5,39 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+// A release is built from a tag: v1.2.3 gives -PreleaseVersion=1.2.3 and version code 10203. Play takes each code once.
+val releaseVersion = providers.gradleProperty("releaseVersion").orElse("0.1.0").get()
+// No leading zeros: v1.02.3 and v1.2.3 would get the same code.
+require(Regex("""(0|[1-9]\d?)(\.(0|[1-9]\d?)){2}""").matches(releaseVersion)) {
+    "releaseVersion must look like 1.2.3, with numbers up to 99: $releaseVersion"
+}
+val releaseCode = releaseVersion.split('.').fold(0) { code, part -> code * 100 + part.toInt() }
+require(releaseCode > 0) { "releaseVersion must be above 0.0.0, because Android needs a positive version code" }
+
+// The upload key stays out of the repository. Unless all of this is set, the release build isn't signed.
+val uploadKey = listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+    .mapNotNull { name -> providers.environmentVariable("UPLOAD_$name").orNull?.takeIf { it.isNotEmpty() } }
+    .takeIf { it.size == 4 }
+
 android {
     namespace = "com.lucaquaglio.telecomando"
 
     defaultConfig {
         applicationId = "com.lucaquaglio.telecomando"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseCode
+        versionName = releaseVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        uploadKey?.let { (keystore, keystorePassword, alias, password) ->
+            create("upload") {
+                storeFile = file(keystore)
+                storePassword = keystorePassword
+                keyAlias = alias
+                keyPassword = password
+            }
+        }
     }
 
     buildTypes {
@@ -20,6 +45,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
