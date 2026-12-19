@@ -11,6 +11,8 @@ val versionParts = releaseVersion.split('.').map { it.toIntOrNull() }
 require(versionParts.size == 3 && versionParts.all { it != null && it in 0..99 }) {
     "releaseVersion must look like 1.2.3, with numbers up to 99: $releaseVersion"
 }
+val releaseCode = versionParts.fold(0) { code, part -> code * 100 + (part ?: 0) }
+require(releaseCode > 0) { "releaseVersion must be above 0.0.0, because Android needs a positive version code" }
 
 // The upload key stays out of the repository. Without it the release build isn't signed.
 val uploadKeystore = providers.environmentVariable("UPLOAD_KEYSTORE_FILE").orNull
@@ -20,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "com.lucaquaglio.telecomando"
-        versionCode = versionParts.fold(0) { code, part -> code * 100 + (part ?: 0) }
+        versionCode = releaseCode
         versionName = releaseVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
