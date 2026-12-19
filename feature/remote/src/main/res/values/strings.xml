@@ -16,6 +16,10 @@
     <string name="remote_repair">Pair again</string>
     <string name="remote_feedback_sent">Sent: %1$s</string>
     <string name="remote_feedback_failed">%1$s didn\'t reach the TV</string>
+    <string name="remote_feedback_not_installed">%1$s isn\'t installed on the TV</string>
+    <string name="remote_app_netflix" translatable="false">Netflix</string>
+    <string name="remote_app_youtube" translatable="false">YouTube</string>
+    <string name="remote_app_prime_video" translatable="false">Prime Video</string>
     <string name="remote_key_back">Back</string>
     <string name="remote_key_home">Home</string>
     <string name="remote_key_menu">Menu</string>

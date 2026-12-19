@@ -13,6 +13,8 @@ import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingClientFactory
 import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingRepository
 import com.lucaquaglio.telecomando.core.data.pairing.PairingClientFactory
 import com.lucaquaglio.telecomando.core.data.pairing.PairingRepository
+import com.lucaquaglio.telecomando.core.data.remote.AppLauncher
+import com.lucaquaglio.telecomando.core.data.remote.ConnectionAppLauncher
 import com.lucaquaglio.telecomando.core.data.remote.ConnectionKeySender
 import com.lucaquaglio.telecomando.core.data.remote.KeySender
 import com.lucaquaglio.telecomando.core.data.store.DataStorePairingStore
@@ -57,6 +59,9 @@ internal interface DataModule {
 
     @Binds
     fun keySender(impl: ConnectionKeySender): KeySender
+
+    @Binds
+    fun appLauncher(impl: ConnectionAppLauncher): AppLauncher
 
     companion object {
         @Provides

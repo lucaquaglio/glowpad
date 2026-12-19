@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
+import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.telecomando.core.designsystem.component.DPad
@@ -69,18 +71,20 @@ fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewM
         feedback = feedback,
         live = live,
         onKey = viewModel::press,
+        onApp = viewModel::open,
         onPairAgain = onPairAgain,
         hasNetworkPermission = network.granted,
         onRequestPermission = network.request,
     )
 }
 
-/** The remote screen: header, mini TV, the last key's outcome, navigation, volume and channel keys. */
+/** The remote screen: header, mini TV, the last tap's outcome, the keys, and app shortcuts. */
 @Composable
 fun RemoteContent(
     connection: ConnectionState,
-    feedback: KeyFeedback?,
+    feedback: RemoteFeedback?,
     onKey: (TvKey) -> Unit,
+    onApp: (AppShortcut) -> Unit,
     onPairAgain: () -> Unit,
     modifier: Modifier = Modifier,
     live: LiveValues = LiveValues(),
@@ -140,6 +144,10 @@ fun RemoteContent(
                 }
                 NavigationKeys(enabled = awake, onKey = press)
                 VolumeAndChannelKeys(live, enabled = awake, onKey = press)
+                AppShortcuts(enabled = awake) { app ->
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onApp(app)
+                }
             }
         }
     }
@@ -234,13 +242,20 @@ private fun VolumeAndChannelKeys(live: LiveValues, enabled: Boolean, onKey: (TvK
     }
 }
 
-/** "Sent: Back" under the TV, or why it wasn't; announced to TalkBack only when a key fails. */
+/** "Sent: Back" under the TV, or why it wasn't; announced to TalkBack only when a tap fails. */
 @Composable
-private fun FeedbackLine(feedback: KeyFeedback?) {
+private fun FeedbackLine(feedback: RemoteFeedback?) {
+    val label = when (feedback) {
+        null -> ""
+        is KeyFeedback -> stringResource(feedback.key.label())
+        is AppFeedback -> stringResource(feedback.app.label())
+    }
     val text = when {
         feedback == null -> ""
-        feedback.sent -> stringResource(R.string.remote_feedback_sent, stringResource(feedback.key.label()))
-        else -> stringResource(R.string.remote_feedback_failed, stringResource(feedback.key.label()))
+        feedback.sent -> stringResource(R.string.remote_feedback_sent, label)
+        feedback is AppFeedback && feedback.result == AppLaunch.NotInstalled ->
+            stringResource(R.string.remote_feedback_not_installed, label)
+        else -> stringResource(R.string.remote_feedback_failed, label)
     }
     // A new node per press: TalkBack announces a second failure of the same key even though the text is the same.
     key(feedback?.id) {
