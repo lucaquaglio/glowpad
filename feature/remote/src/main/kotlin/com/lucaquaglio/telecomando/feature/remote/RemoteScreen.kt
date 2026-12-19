@@ -1,20 +1,27 @@
 package com.lucaquaglio.telecomando.feature.remote
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -28,32 +35,63 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
+import com.lucaquaglio.telecomando.core.designsystem.component.DPad
+import com.lucaquaglio.telecomando.core.designsystem.component.DPadLabels
+import com.lucaquaglio.telecomando.core.designsystem.component.LabeledKey
 import com.lucaquaglio.telecomando.core.designsystem.component.PrimaryButton
 import com.lucaquaglio.telecomando.core.designsystem.component.StatusDot
 import com.lucaquaglio.telecomando.core.designsystem.component.TvPreview
+import com.lucaquaglio.telecomando.core.designsystem.icon.TelecomandoIcons
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.model.PairedTv
+import com.lucaquaglio.telecomando.core.network.input.TvKey
 
 @Composable
 fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewModel()) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
-    RemoteContent(connection = connection, onPairAgain = onPairAgain)
+    val feedback by viewModel.feedback.collectAsStateWithLifecycle()
+    RemoteContent(connection = connection, feedback = feedback, onKey = viewModel::press, onPairAgain = onPairAgain)
 }
 
-/** The remote screen; for now the header and the mini TV. Keys arrive with WI-09. */
+/** The remote screen: header, mini TV, the last key's outcome, and the navigation keys. */
 @Composable
-fun RemoteContent(connection: ConnectionState, onPairAgain: () -> Unit, modifier: Modifier = Modifier) {
+fun RemoteContent(
+    connection: ConnectionState,
+    feedback: KeyFeedback?,
+    onKey: (TvKey) -> Unit,
+    onPairAgain: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val awake = connection is ConnectionState.Connected
+    val haptics = LocalHapticFeedback.current
+    // A light tick on every tap, like a real key; a distinct buzz when the TV didn't get it.
+    val press: (TvKey) -> Unit = { key ->
+        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        onKey(key)
+    }
+    LaunchedEffect(feedback?.id) {
+        if (feedback?.sent == false) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+    }
     Column(
-        modifier = modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(26.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         RemoteHeader(connection)
-        TvPreview(
-            isOn = awake,
-            glow = if (awake) AmbilightGlow.followVideo(brightness = 0.7f) else AmbilightGlow.None,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            TvPreview(
+                isOn = awake,
+                glow = if (awake) AmbilightGlow.followVideo(brightness = 0.7f) else AmbilightGlow.None,
+            )
+            FeedbackLine(feedback)
+        }
         if (connection is ConnectionState.Unauthorized || connection is ConnectionState.CertificateChanged) {
             Text(
                 stringResource(R.string.remote_repair_body),
@@ -61,9 +99,89 @@ fun RemoteContent(connection: ConnectionState, onPairAgain: () -> Unit, modifier
                 color = TelecomandoColors.TextMuted,
             )
             PrimaryButton(stringResource(R.string.remote_repair), onPairAgain)
+        } else {
+            NavigationKeys(enabled = awake, onKey = press)
         }
     }
 }
+
+@Composable
+private fun NavigationKeys(enabled: Boolean, onKey: (TvKey) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val keys = listOf(
+                Triple(TvKey.Back, R.string.remote_key_back, TelecomandoIcons.Back),
+                Triple(TvKey.Home, R.string.remote_key_home, TelecomandoIcons.Home),
+                Triple(TvKey.Menu, R.string.remote_key_menu, TelecomandoIcons.Menu),
+            )
+            keys.forEach { (key, label, icon) ->
+                LabeledKey(
+                    label = stringResource(label),
+                    icon = icon,
+                    onClick = { onKey(key) },
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        DPad(
+            onUp = { onKey(TvKey.Up) },
+            onDown = { onKey(TvKey.Down) },
+            onLeft = { onKey(TvKey.Left) },
+            onRight = { onKey(TvKey.Right) },
+            onOk = { onKey(TvKey.Ok) },
+            enabled = enabled,
+            labels = DPadLabels(
+                up = stringResource(R.string.remote_key_up),
+                down = stringResource(R.string.remote_key_down),
+                left = stringResource(R.string.remote_key_left),
+                right = stringResource(R.string.remote_key_right),
+                ok = stringResource(R.string.remote_key_ok),
+            ),
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+}
+
+/** "Sent: Back" under the TV, or why it wasn't; announced to TalkBack only when a key fails. */
+@Composable
+private fun FeedbackLine(feedback: KeyFeedback?) {
+    val text = when {
+        feedback == null -> ""
+        feedback.sent -> stringResource(R.string.remote_feedback_sent, stringResource(feedback.key.label()))
+        else -> stringResource(R.string.remote_feedback_failed, stringResource(feedback.key.label()))
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (feedback?.sent == false) MaterialTheme.colorScheme.error else TelecomandoColors.TextMuted,
+        modifier = Modifier
+            .heightIn(min = 18.dp)
+            .testTag("feedback")
+            .semantics { if (feedback?.sent == false) liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+@StringRes
+private fun TvKey.label(): Int = keyLabels.getValue(this)
+
+private val keyLabels = mapOf(
+    TvKey.Back to R.string.remote_key_back,
+    TvKey.Home to R.string.remote_key_home,
+    TvKey.Menu to R.string.remote_key_menu,
+    TvKey.Up to R.string.remote_key_up,
+    TvKey.Down to R.string.remote_key_down,
+    TvKey.Left to R.string.remote_key_left,
+    TvKey.Right to R.string.remote_key_right,
+    TvKey.Ok to R.string.remote_key_ok,
+    TvKey.VolumeUp to R.string.remote_key_volume_up,
+    TvKey.VolumeDown to R.string.remote_key_volume_down,
+    TvKey.Mute to R.string.remote_key_mute,
+    TvKey.ChannelUp to R.string.remote_key_channel_up,
+    TvKey.ChannelDown to R.string.remote_key_channel_down,
+    TvKey.Source to R.string.remote_key_source,
+    TvKey.Standby to R.string.remote_key_standby,
+)
 
 @Composable
 fun RemoteHeader(connection: ConnectionState, modifier: Modifier = Modifier) {

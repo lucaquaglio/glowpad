@@ -6,6 +6,7 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
 import com.lucaquaglio.telecomando.core.model.PairedTv
+import com.lucaquaglio.telecomando.core.network.input.TvKey
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,16 +19,20 @@ import org.robolectric.annotation.GraphicsMode
 class RemoteScreenshotTest {
     private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
 
-    private fun snap(name: String, state: ConnectionState) = captureRoboImage("src/test/screenshots/$name.png") {
-        TelecomandoTheme {
-            Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
-                RemoteContent(connection = state, onPairAgain = {})
+    private fun snap(name: String, state: ConnectionState, feedback: KeyFeedback? = null) =
+        captureRoboImage("src/test/screenshots/$name.png") {
+            TelecomandoTheme {
+                Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
+                    RemoteContent(connection = state, feedback = feedback, onKey = {}, onPairAgain = {})
+                }
             }
         }
-    }
 
     @Test
-    fun connected() = snap("remote_connected", ConnectionState.Connected(tv))
+    fun connected() = snap("remote_connected", ConnectionState.Connected(tv), KeyFeedback(TvKey.Home, true, 1))
+
+    @Test
+    fun keyFailed() = snap("remote_key_failed", ConnectionState.Connected(tv), KeyFeedback(TvKey.Ok, false, 1))
 
     @Test
     fun standby() = snap("remote_standby", ConnectionState.Standby(tv))

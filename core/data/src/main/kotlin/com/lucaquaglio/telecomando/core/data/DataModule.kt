@@ -13,6 +13,8 @@ import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingClientFactory
 import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingRepository
 import com.lucaquaglio.telecomando.core.data.pairing.PairingClientFactory
 import com.lucaquaglio.telecomando.core.data.pairing.PairingRepository
+import com.lucaquaglio.telecomando.core.data.remote.ConnectionKeySender
+import com.lucaquaglio.telecomando.core.data.remote.KeySender
 import com.lucaquaglio.telecomando.core.data.store.DataStorePairingStore
 import com.lucaquaglio.telecomando.core.data.store.EncryptedPairingsSerializer
 import com.lucaquaglio.telecomando.core.data.store.KeystoreSecretCipher
@@ -52,6 +54,9 @@ internal interface DataModule {
 
     @Binds
     fun tvClientFactory(impl: DefaultTvClientFactory): TvClientFactory
+
+    @Binds
+    fun keySender(impl: ConnectionKeySender): KeySender
 
     companion object {
         @Provides
