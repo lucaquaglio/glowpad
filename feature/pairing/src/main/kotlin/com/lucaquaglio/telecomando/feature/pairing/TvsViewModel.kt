@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 data class TvsState(
     val tvs: List<PairedTv>,
-    val currentHost: String?,
+    val currentId: String?,
     /** The last change couldn't be saved on this phone. */
     val failed: Boolean = false,
 )
@@ -33,18 +33,18 @@ class TvsViewModel internal constructor(private val tvs: PairedTvs, currentTv: F
 
     /** Null until the list is read. */
     val state: StateFlow<TvsState?> =
-        combine(tvs.all, currentTv, failed) { all, current, failed -> TvsState(all, current?.host, failed) }
+        combine(tvs.all, currentTv, failed) { all, current, failed -> TvsState(all, current?.id, failed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
-    fun select(tv: PairedTv) = save { tvs.select(tv.host) }
+    fun select(tv: PairedTv) = save { tvs.select(tv.id) }
 
     /** A blank name is ignored. */
     fun rename(tv: PairedTv, name: String) {
         val wanted = name.trim()
-        if (wanted.isNotEmpty()) save { tvs.rename(tv.host, wanted) }
+        if (wanted.isNotEmpty()) save { tvs.rename(tv.id, wanted) }
     }
 
-    fun forget(tv: PairedTv) = save { tvs.forget(tv.host) }
+    fun forget(tv: PairedTv) = save { tvs.forget(tv.id) }
 
     private fun save(change: suspend () -> Unit) {
         viewModelScope.launch {

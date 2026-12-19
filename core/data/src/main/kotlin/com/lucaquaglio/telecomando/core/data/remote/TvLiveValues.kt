@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -54,8 +55,9 @@ class TvLiveValues internal constructor(
     private val refreshes = Channel<Unit>(Channel.CONFLATED)
 
     val values: StateFlow<LiveValues> = connection
+        .map { (it as? ConnectionState.Connected)?.tv?.id }
         .distinctUntilChanged()
-        .flatMapLatest { if (it is ConnectionState.Connected) poll() else flowOf(LiveValues()) }
+        .flatMapLatest { if (it != null) poll() else flowOf(LiveValues()) }
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LiveValues())
 
     /** Read again now, after a key that changes the volume or the channel. */

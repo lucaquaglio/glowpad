@@ -14,7 +14,9 @@ import org.junit.Test
 class PairedTvsTest {
     private val living = tv("192.168.1.20", "Living room")
     private val bedroom = tv("192.168.1.31", "Bedroom")
-    private val store = DataStorePairingStore(MemoryDataStore())
+    private val dataStore = MemoryDataStore()
+    private val data get() = dataStore.data
+    private val store = DataStorePairingStore(dataStore)
 
     private fun tv(host: String, name: String) = PairedTv(host, name, "dev", "key of $name", "ab".repeat(32))
 
@@ -28,16 +30,16 @@ class PairedTvsTest {
         pairBoth()
         assertEquals(listOf(living, bedroom), store.all.first())
         assertEquals(bedroom, store.currentTv.first())
-        store.select(living.host)
+        store.select(living.id)
         assertEquals(living, store.currentTv.first())
-        store.select("192.168.1.99")
+        store.select("unknown")
         assertEquals(living, store.currentTv.first())
     }
 
     @Test
     fun `a new name changes nothing else`() = runTest {
         pairBoth()
-        store.rename(living.host, "Salotto")
+        store.rename(living.id, "Salotto")
         assertEquals(listOf(living.copy(name = "Salotto"), bedroom), store.all.first())
         assertEquals(bedroom, store.currentTv.first())
     }
@@ -45,9 +47,9 @@ class PairedTvsTest {
     @Test
     fun `forgetting the current TV moves on to another one`() = runTest {
         pairBoth()
-        store.forget(bedroom.host)
+        store.forget(bedroom.id)
         assertEquals(living, store.currentTv.first())
-        store.forget(living.host)
+        store.forget(living.id)
         assertNull(store.currentTv.first())
         assertEquals(emptyList<PairedTv>(), store.all.first())
     }
@@ -55,36 +57,63 @@ class PairedTvsTest {
     @Test
     fun `forgetting another TV keeps the current one`() = runTest {
         pairBoth()
-        store.forget(living.host)
+        store.forget(living.id)
         assertEquals(bedroom, store.currentTv.first())
     }
 
     @Test
     fun `a TV that moved keeps its name, its credentials and its place`() = runTest {
         pairBoth()
-        store.move(bedroom, "192.168.1.50")
+        store.move(bedroom.id, "192.168.1.50")
         assertEquals(listOf(living, bedroom.copy(host = "192.168.1.50")), store.all.first())
         assertEquals(bedroom.copy(host = "192.168.1.50"), store.currentTv.first())
     }
 
     @Test
-    fun `two TVs whose addresses were swapped are both kept`() = runTest {
+    fun `a TV found at another TV's old address leaves that one alone`() = runTest {
         pairBoth()
-        store.move(bedroom, living.host)
-        assertEquals(
-            listOf(living.copy(host = bedroom.host), bedroom.copy(host = living.host)),
-            store.all.first(),
-        )
-        assertEquals(bedroom.copy(host = living.host), store.currentTv.first())
+        store.move(bedroom.id, living.host)
+        val moved = bedroom.copy(host = living.host)
+        assertEquals(listOf(living, moved), store.all.first())
+        assertEquals(moved, store.currentTv.first())
+        store.forget(living.id)
+        assertEquals(listOf(moved), store.all.first())
     }
 
     @Test
-    fun `a TV forgotten or paired again during the search isn't moved`() = runTest {
+    fun `a new TV at a saved address doesn't replace the one that had it`() = runTest {
         pairBoth()
-        store.forget(living.host)
-        store.move(living, "192.168.1.50")
-        store.move(bedroom.copy(authKey = "old key"), "192.168.1.50")
+        val kitchen = tv(living.host, "Kitchen").copy(certificateSha256 = "cd".repeat(32))
+        store.save(kitchen)
+        assertEquals(listOf(living, bedroom, kitchen), store.all.first())
+        assertEquals(kitchen, store.currentTv.first())
+    }
+
+    @Test
+    fun `pairing the same TV again replaces its credentials`() = runTest {
+        pairBoth()
+        val again = living.copy(authKey = "new key")
+        store.save(again)
+        assertEquals(listOf(bedroom, again), store.all.first())
+    }
+
+    @Test
+    fun `a TV forgotten during the search doesn't come back`() = runTest {
+        pairBoth()
+        store.forget(living.id)
+        store.move(living.id, "192.168.1.50")
         assertEquals(listOf(bedroom), store.all.first())
+    }
+
+    @Test
+    fun `the current TV saved by its address is still the current one`() = runTest {
+        pairBoth()
+        data.value = data.value.copy(currentHost = living.host, currentId = null)
+        assertEquals(living, store.currentTv.first())
+        store.move(living.id, "192.168.1.50")
+        assertEquals(living.copy(host = "192.168.1.50"), store.currentTv.first())
+        store.forget(bedroom.id)
+        assertEquals(living.copy(host = "192.168.1.50"), store.currentTv.first())
     }
 
     private class MemoryDataStore : DataStore<StoredPairings> {

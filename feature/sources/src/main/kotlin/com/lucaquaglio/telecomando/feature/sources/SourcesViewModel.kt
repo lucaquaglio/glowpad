@@ -75,8 +75,8 @@ class SourcesViewModel internal constructor(
     /** The TV lists some apps once per page, like its settings, and the inputs have their own buttons. */
     private fun grid(apps: List<TvApp>): List<SourceApp> = apps
         .map { SourceApp(it.intent.component.packageName, it.label) }
-        .distinctBy { it.packageName }
         .filter { it.label.isNotBlank() && it.packageName !in inputPackages }
+        .distinctBy { it.packageName }
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

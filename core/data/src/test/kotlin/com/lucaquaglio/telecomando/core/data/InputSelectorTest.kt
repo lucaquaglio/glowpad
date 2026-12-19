@@ -2,9 +2,11 @@ package com.lucaquaglio.telecomando.core.data
 
 import com.lucaquaglio.telecomando.core.data.remote.CommandQueue
 import com.lucaquaglio.telecomando.core.data.remote.ConnectionInputSelector
+import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.data.remote.TvInput
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvEndpoint
+import com.lucaquaglio.telecomando.core.network.channel.TvChannel
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -24,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InputSelectorTest {
-    private val app = MutableStateFlow<String?>("com.google.android.tvlauncher")
+    private val live = MutableStateFlow(LiveValues(app = "com.google.android.tvlauncher"))
     private var launchStatus = HttpStatusCode.OK
     private val launched = mutableListOf<String>()
     private var current: JointSpaceClient? = null
@@ -44,14 +46,14 @@ class InputSelectorTest {
 
     private fun TestScope.selector(): ConnectionInputSelector {
         current = client()
-        val selector = ConnectionInputSelector(CommandQueue(), app, testTimeSource) { current }
+        val selector = ConnectionInputSelector(CommandQueue(), live, testTimeSource) { current }
         backgroundScope.launch { selector.active.collect { active.value = it } }
         runCurrent()
         return selector
     }
 
     private fun TestScope.show(packageName: String?) {
-        app.value = packageName
+        live.value = live.value.copy(app = packageName)
         runCurrent()
     }
 
@@ -106,7 +108,7 @@ class InputSelectorTest {
 
     @Test
     fun `a moment without an answer doesn't lose the input`() = runTest {
-        app.value = "org.droidtv.playtv"
+        live.value = LiveValues(app = "org.droidtv.playtv")
         selector().select(TvInput.Hdmi1)
         advanceTimeBy(20_000)
         show(null)
@@ -133,8 +135,32 @@ class InputSelectorTest {
     }
 
     @Test
+    fun `going to a channel leaves HDMI but not the tuner`() = runTest {
+        live.value = LiveValues(channel = TvChannel("1"), app = "org.droidtv.playtv")
+        val selector = selector()
+        selector.select(TvInput.Hdmi1)
+        advanceTimeBy(20_000)
+        assertEquals(TvInput.Hdmi1, active.value)
+        // With the TV's own remote: only the channel it names changes.
+        live.value = live.value.copy(channel = TvChannel("2"))
+        runCurrent()
+        assertNull(active.value)
+        // With this one, even if the TV comes back to the channel it already named.
+        selector.select(TvInput.Hdmi1)
+        runCurrent()
+        selector.leaveHdmi()
+        runCurrent()
+        assertNull(active.value)
+        selector.select(TvInput.Tv)
+        selector.leaveHdmi()
+        live.value = live.value.copy(channel = TvChannel("3"))
+        runCurrent()
+        assertEquals(TvInput.Tv, active.value)
+    }
+
+    @Test
     fun `another TV doesn't inherit the input`() = runTest {
-        app.value = "org.droidtv.playtv"
+        live.value = LiveValues(app = "org.droidtv.playtv")
         selector().select(TvInput.Hdmi1)
         runCurrent()
         assertEquals(TvInput.Hdmi1, active.value)

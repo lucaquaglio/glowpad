@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class TvConnectionTest {
@@ -121,6 +122,33 @@ class TvConnectionTest {
         answer = "On"
         advanceTimeBy(60_000)
         assertEquals(2, searches)
+    }
+
+    @Test
+    fun `a TV is looked for when another one has its address`() = runTest {
+        store.tv.value = tv
+        answer = "mismatch"
+        val connection = connection()
+        runCurrent()
+        assertEquals(0, searches)
+        advanceTimeBy(1_100)
+        assertEquals(1, searches)
+        assertEquals(ConnectionState.CertificateChanged(tv), connection.state.value)
+    }
+
+    @Test
+    fun `a new name shows at once and keeps the connection`() = runTest {
+        store.tv.value = tv
+        val connection = connection()
+        runCurrent()
+        val client = connection.client()
+        val renamed = tv.copy(name = "Salotto")
+        store.tv.value = renamed
+        runCurrent()
+        assertEquals(ConnectionState.Connected(renamed), connection.state.value)
+        advanceTimeBy(1_100)
+        assertEquals(ConnectionState.Connected(renamed), connection.state.value)
+        assertSame(client, connection.client())
     }
 
     @Test
