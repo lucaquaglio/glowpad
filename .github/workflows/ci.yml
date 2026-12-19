@@ -52,7 +52,7 @@ jobs:
             **/build/reports/
             **/build/test-results/
 
-      - name: Upload debug APK
+      - name: Upload debug APK (only when the build passed)
         uses: actions/upload-artifact@v7
         with:
           name: app-debug
