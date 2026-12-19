@@ -14,7 +14,7 @@ class PowerTileService : TvTileService() {
 
     @Inject lateinit var keys: KeySender
 
-    override fun looks(): Flow<TileLook> = combine(power.connection, power.switching, ::powerLook)
+    override fun looks(): Flow<TileLook> = combine(power.connection, power.switching, access.granted, ::powerLook)
 
     override suspend fun onTap() = power.toggleOnceKnown(keys::press)
 }

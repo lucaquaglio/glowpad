@@ -17,6 +17,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** How the app sees the current TV right now. */
 sealed interface ConnectionState {
@@ -103,6 +105,8 @@ class TvConnection internal constructor(
         @ConnectionScope scope: CoroutineScope,
     ) : this(store, clients, finder, scope, HEARTBEAT)
 
+    private val retries = Channel<Unit>(Channel.CONFLATED)
+
     @Volatile private var current: Pair<PairedTv, JointSpaceClient>? = null
 
     val state: StateFlow<ConnectionState> = store.currentTv
@@ -120,6 +124,11 @@ class TvConnection internal constructor(
 
     /** The client for the current TV, or null when none is paired. Commands go through this. */
     fun client(): JointSpaceClient? = current?.second
+
+    /** Checks an offline TV again now instead of after the backoff, because the phone may be able to reach it again. */
+    fun retry() {
+        retries.trySend(Unit)
+    }
 
     private fun watch(tv: PairedTv): Flow<ConnectionState> = channelFlow {
         send(ConnectionState.Connecting(tv))
@@ -139,7 +148,7 @@ class TvConnection internal constructor(
             } else if (misses >= FAILURES_BEFORE_SEARCH && search == null) {
                 search = launch { searchFor(tv) }
             }
-            delay(backoff(failures))
+            if (withTimeoutOrNull(backoff(failures)) { retries.receive() } != null) failures = 0
         }
     }
 

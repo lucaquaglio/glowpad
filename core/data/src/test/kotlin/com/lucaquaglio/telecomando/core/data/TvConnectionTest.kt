@@ -109,6 +109,18 @@ class TvConnectionTest {
     }
 
     @Test
+    fun `an offline TV is checked at once when asked`() = runTest {
+        store.tv.value = tv
+        answer = null
+        val connection = connection()
+        advanceTimeBy(15_000)
+        answer = "On"
+        connection.retry()
+        runCurrent()
+        assertEquals(ConnectionState.Connected(tv), connection.state.value)
+    }
+
+    @Test
     fun `a TV that stays offline is looked for every half minute, until it answers`() = runTest {
         store.tv.value = tv
         answer = null

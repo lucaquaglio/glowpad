@@ -2,7 +2,9 @@ package com.lucaquaglio.telecomando.feature.tiles
 
 import android.os.Build
 import android.service.quicksettings.TileService
+import com.lucaquaglio.telecomando.core.data.connection.BackgroundAccess
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
+import com.lucaquaglio.telecomando.core.data.connection.TvConnection
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
- * A tile that follows the TV while the panel is open, so the heartbeat runs only then. It never asks to unlock the
+ * A tile that follows the TV while the panel is open, so the heartbeat runs only then. When the app hasn't been on
+ * screen for a while, it can do so only after the first tap (see [BackgroundAccess]). It never asks to unlock the
  * phone: like a remote left on the table, it works for whoever holds it.
  */
 abstract class TvTileService : TileService() {
@@ -19,6 +22,10 @@ abstract class TvTileService : TileService() {
     @Inject
     @ConnectionScope
     lateinit var scope: CoroutineScope
+
+    @Inject lateinit var access: BackgroundAccess
+
+    @Inject lateinit var connection: TvConnection
 
     private var following: Job? = null
 
@@ -28,7 +35,7 @@ abstract class TvTileService : TileService() {
 
     override fun onStartListening() {
         following?.cancel()
-        following = scope.launch(Dispatchers.Main.immediate) { looks().collect(::show) }
+        following = scope.launch(Dispatchers.Main.immediate) { access.keep { looks().collect(::show) } }
     }
 
     override fun onStopListening() {
@@ -41,7 +48,12 @@ abstract class TvTileService : TileService() {
     }
 
     override fun onClick() {
-        scope.launch { onTap() }
+        scope.launch {
+            access.request {
+                connection.retry()
+                onTap()
+            }
+        }
     }
 
     private fun show(look: TileLook) {

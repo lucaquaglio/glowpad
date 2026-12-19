@@ -1,0 +1,4 @@
+<resources>
+    <string name="background_channel">TV connection</string>
+    <string name="background_title">Connected to your TV</string>
+</resources>
