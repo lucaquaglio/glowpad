@@ -34,6 +34,13 @@ val TelecomandoTypography = Typography(
         fontWeight = FontWeight.Bold,
         letterSpacing = (-0.02).em,
     ),
+    // Dialog titles.
+    headlineSmall = Base.copy(
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.01).em,
+    ),
     titleLarge = Base.copy(
         fontSize = 20.sp,
         lineHeight = 26.sp,

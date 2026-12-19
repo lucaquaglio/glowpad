@@ -8,7 +8,9 @@ import com.lucaquaglio.telecomando.core.data.ambilight.AmbilightRepository
 import com.lucaquaglio.telecomando.core.data.ambilight.ConnectionAmbilightRepository
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
 import com.lucaquaglio.telecomando.core.data.connection.DefaultTvClientFactory
+import com.lucaquaglio.telecomando.core.data.connection.NetworkTvFinder
 import com.lucaquaglio.telecomando.core.data.connection.TvClientFactory
+import com.lucaquaglio.telecomando.core.data.connection.TvFinder
 import com.lucaquaglio.telecomando.core.data.discovery.NetworkTvDiscovery
 import com.lucaquaglio.telecomando.core.data.discovery.TvDiscovery
 import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingClientFactory
@@ -25,6 +27,7 @@ import com.lucaquaglio.telecomando.core.data.remote.TvApps
 import com.lucaquaglio.telecomando.core.data.store.DataStorePairingStore
 import com.lucaquaglio.telecomando.core.data.store.EncryptedPairingsSerializer
 import com.lucaquaglio.telecomando.core.data.store.KeystoreSecretCipher
+import com.lucaquaglio.telecomando.core.data.store.PairedTvs
 import com.lucaquaglio.telecomando.core.data.store.PairingStore
 import com.lucaquaglio.telecomando.core.data.store.SecretCipher
 import com.lucaquaglio.telecomando.core.data.store.StoredPairings
@@ -40,6 +43,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
+/** Hilt bindings for what the phone remembers. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal interface StoreModule {
+    @Binds
+    fun secretCipher(impl: KeystoreSecretCipher): SecretCipher
+
+    @Binds
+    fun pairingStore(impl: DataStorePairingStore): PairingStore
+
+    @Binds
+    fun pairedTvs(impl: DataStorePairingStore): PairedTvs
+}
+
 /** Hilt bindings for the data layer. */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -48,10 +65,7 @@ internal interface DataModule {
     fun tvDiscovery(impl: NetworkTvDiscovery): TvDiscovery
 
     @Binds
-    fun secretCipher(impl: KeystoreSecretCipher): SecretCipher
-
-    @Binds
-    fun pairingStore(impl: DataStorePairingStore): PairingStore
+    fun tvFinder(impl: NetworkTvFinder): TvFinder
 
     @Binds
     fun pairingClientFactory(impl: DefaultPairingClientFactory): PairingClientFactory

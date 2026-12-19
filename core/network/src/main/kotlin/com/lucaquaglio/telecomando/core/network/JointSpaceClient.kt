@@ -48,10 +48,18 @@ class JointSpaceClient(
     /** Connect fails fast so an unreachable TV shows as offline quickly; requests get a little longer. */
     data class Timeouts(val connectMillis: Long = 2_000, val requestMillis: Long = 4_000)
 
+    /** True once the TV has accepted these credentials; a TV may answer some requests without asking for them. */
+    @Volatile
+    var authenticated: Boolean = false
+        private set
+
     @PublishedApi
     internal val http = HttpClient(engine) {
         expectSuccess = false
-        install(DigestAuth) { this.credentials = credentials }
+        install(DigestAuth) {
+            this.credentials = credentials
+            onAccepted = { authenticated = true }
+        }
         install(ContentNegotiation) {
             json(JointSpaceJson)
             // Some firmware labels JSON responses as text/plain.

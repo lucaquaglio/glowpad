@@ -363,11 +363,13 @@ def make_certificate(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pin", help="fixed 4-digit PIN instead of a random one")
-    parser.add_argument("--bind", default="0.0.0.0")
+    parser.add_argument("--bind", default="0.0.0.0", help="address to listen on; two fake TVs need one each")
+    parser.add_argument("--name", help="model the TV reports, e.g. 43PUS6503/12")
     parser.add_argument("--state", help="directory that keeps the certificate and paired phones across restarts, "
                                         "like a real TV; without it every start is a factory-fresh TV")
     args = parser.parse_args()
     TV.fixed_pin = args.pin
+    TV.name = args.name or TV.name
     state_dir = args.state or tempfile.mkdtemp()
     os.makedirs(state_dir, exist_ok=True)
     TV.users_file = os.path.join(state_dir, "users.json")

@@ -38,6 +38,7 @@ private enum class MainTab(@param:StringRes val title: Int) {
 @Composable
 internal fun MainTabs(
     onPairAgain: () -> Unit,
+    onTvs: () -> Unit,
     ambilight: AmbilightViewModel = hiltViewModel(),
     sources: SourcesViewModel = hiltViewModel(),
 ) {
@@ -49,6 +50,7 @@ internal fun MainTabs(
     Column(Modifier.fillMaxSize()) {
         RemoteScreen(
             onPairAgain = onPairAgain,
+            onTvs = onTvs,
             modifier = Modifier.weight(1f),
             glow = state.glow,
             accent = state.accent,

@@ -16,15 +16,20 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** How the app sees the current TV right now. */
 sealed interface ConnectionState {
@@ -49,6 +54,19 @@ sealed interface ConnectionState {
     data class CertificateChanged(val tv: PairedTv) : ConnectionState
 }
 
+private fun ConnectionState.named(name: String): ConnectionState = when (this) {
+    ConnectionState.NoTv -> this
+    is ConnectionState.Connecting -> copy(tv = tv.copy(name = name))
+    is ConnectionState.Connected -> copy(tv = tv.copy(name = name))
+    is ConnectionState.Standby -> copy(tv = tv.copy(name = name))
+    is ConnectionState.Offline -> copy(tv = tv.copy(name = name))
+    is ConnectionState.Unauthorized -> copy(tv = tv.copy(name = name))
+    is ConnectionState.CertificateChanged -> copy(tv = tv.copy(name = name))
+}
+
+/** What a connection depends on: everything but the name. */
+private fun PairedTv.link(): PairedTv = copy(name = "")
+
 /** Builds the pinned, authenticated client for a paired TV; replaced in tests. */
 fun interface TvClientFactory {
     fun create(tv: PairedTv): JointSpaceClient
@@ -65,68 +83,104 @@ internal class DefaultTvClientFactory @Inject constructor() : TvClientFactory {
 /**
  * The live link to the current TV. While anyone observes [state], it checks `powerstate` every
  * [HEARTBEAT] (so a change shows within two seconds) and backs off up to [MAX_BACKOFF] while the TV is offline;
- * it stops when nobody is looking, such as when the app is in the background.
+ * it stops when nobody is looking, such as when the app is in the background. After [FAILURES_BEFORE_SEARCH]
+ * polls in a row without the right TV it also looks for it at another address, which takes effect through the store.
+ * A new name changes [state] but keeps the link.
  */
 @Singleton
 class TvConnection internal constructor(
     store: PairingStore,
     private val clients: TvClientFactory,
+    private val finder: TvFinder,
     scope: CoroutineScope,
     private val heartbeat: Duration,
 ) {
     @Inject
-    internal constructor(store: PairingStore, clients: TvClientFactory, @ConnectionScope scope: CoroutineScope) :
-        this(store, clients, scope, HEARTBEAT)
+    internal constructor(
+        store: PairingStore,
+        clients: TvClientFactory,
+        finder: TvFinder,
+        @ConnectionScope scope: CoroutineScope,
+    ) : this(store, clients, finder, scope, HEARTBEAT)
 
     @Volatile private var current: Pair<PairedTv, JointSpaceClient>? = null
 
     val state: StateFlow<ConnectionState> = store.currentTv
-        .distinctUntilChanged()
-        .flatMapLatest { tv -> if (tv == null) flowOf(ConnectionState.NoTv) else watch(tv) }
+        .distinctUntilChanged { old, new -> old?.link() == new?.link() }
+        .flatMapLatest { tv ->
+            if (tv == null) {
+                flowOf(ConnectionState.NoTv)
+            } else {
+                val names = store.currentTv.filter { it?.link() == tv.link() }.map { it?.name ?: tv.name }
+                watch(tv).combine(names) { state, name -> state.named(name) }
+            }
+        }
         .distinctUntilChanged()
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ConnectionState.NoTv)
 
     /** The client for the current TV, or null when none is paired. Commands go through this. */
     fun client(): JointSpaceClient? = current?.second
 
-    private fun watch(tv: PairedTv): Flow<ConnectionState> = flow {
-        emit(ConnectionState.Connecting(tv))
+    private fun watch(tv: PairedTv): Flow<ConnectionState> = channelFlow {
+        send(ConnectionState.Connecting(tv))
         var failures = 0
+        var misses = 0
+        var search: Job? = null
         while (true) {
-            val next = when (val result = clientFor(tv).powerState()) {
-                is TvResult.Success -> when (result.value) {
-                    PowerState.Standby -> ConnectionState.Standby(tv)
-                    // It answered an authenticated request, so it's reachable and takes commands; a power value
-                    // this app doesn't know yet is closer to on than to off.
-                    PowerState.On, PowerState.Unknown -> ConnectionState.Connected(tv)
-                }
-                is TvResult.Failure -> when (result.error) {
-                    TvError.Unauthorized -> ConnectionState.Unauthorized(tv)
-                    TvError.CertificateMismatch -> {
-                        // The client's trust manager remembers the refusal and would report every later failure
-                        // as a mismatch too, so the next poll starts from a fresh client.
-                        discard(tv)
-                        ConnectionState.CertificateChanged(tv)
-                    }
-                    else -> ConnectionState.Offline(tv)
-                }
-            }
-            emit(next)
+            val next = poll(tv)
+            send(next)
             failures = if (next is ConnectionState.Offline) failures + 1 else 0
+            // Another TV at this address means that this one has moved.
+            val missing = next is ConnectionState.Offline || next is ConnectionState.CertificateChanged
+            misses = if (missing) misses + 1 else 0
+            if (misses == 0) {
+                search?.cancel()
+                search = null
+            } else if (misses >= FAILURES_BEFORE_SEARCH && search == null) {
+                search = launch { searchFor(tv) }
+            }
             delay(backoff(failures))
+        }
+    }
+
+    private suspend fun poll(tv: PairedTv): ConnectionState {
+        return when (val result = clientFor(tv).powerState()) {
+            is TvResult.Success -> when (result.value) {
+                PowerState.Standby -> ConnectionState.Standby(tv)
+                // It answered an authenticated request, so it's reachable and takes commands; a power value
+                // this app doesn't know yet is closer to on than to off.
+                PowerState.On, PowerState.Unknown -> ConnectionState.Connected(tv)
+            }
+            is TvResult.Failure -> when (result.error) {
+                TvError.Unauthorized -> ConnectionState.Unauthorized(tv)
+                TvError.CertificateMismatch -> {
+                    // The client's trust manager remembers the refusal and would report every later failure
+                    // as a mismatch too, so the next poll starts from a fresh client.
+                    discard(tv)
+                    ConnectionState.CertificateChanged(tv)
+                }
+                else -> ConnectionState.Offline(tv)
+            }
+        }
+    }
+
+    private suspend fun searchFor(tv: PairedTv) {
+        while (true) {
+            finder.find(tv)
+            delay(SEARCH_INTERVAL)
         }
     }
 
     private fun discard(tv: PairedTv) {
         val existing = current ?: return
-        if (existing.first != tv) return
+        if (existing.first.link() != tv.link()) return
         current = null
         existing.second.close()
     }
 
     private fun clientFor(tv: PairedTv): JointSpaceClient {
         val existing = current
-        if (existing != null && existing.first == tv) return existing.second
+        if (existing != null && existing.first.link() == tv.link()) return existing.second
         existing?.second?.close()
         return clients.create(tv).also { current = tv to it }
     }
@@ -141,6 +195,10 @@ class TvConnection internal constructor(
     companion object {
         val HEARTBEAT = 1.seconds
         val MAX_BACKOFF = 8.seconds
+
+        /** One lost heartbeat is usually the Wi-Fi, not a new address. */
+        const val FAILURES_BEFORE_SEARCH = 2
+        val SEARCH_INTERVAL = 30.seconds
         private const val MAX_SHIFT = 4
         private val STOP_TIMEOUT_MILLIS = 5_000.milliseconds.inWholeMilliseconds
     }

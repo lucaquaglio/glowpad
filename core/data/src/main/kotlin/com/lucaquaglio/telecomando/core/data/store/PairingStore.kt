@@ -25,7 +25,7 @@ interface PairingStore {
     /** This phone's id towards every TV, created once and kept. */
     suspend fun deviceId(): String
 
-    /** Saves [tv] (replacing an earlier pairing with the same host) and makes it the current TV. */
+    /** Saves [tv] (replacing an earlier pairing with the same TV) and makes it the current one. */
     suspend fun save(tv: PairedTv)
 }
 
@@ -34,7 +34,9 @@ interface PairingStore {
 internal data class StoredPairings(
     @SerialName("device_id") val deviceId: String? = null,
     @SerialName("tvs") val tvs: List<StoredTv> = emptyList(),
+    /** Only read: older versions wrote it instead of [currentId]. */
     @SerialName("current") val currentHost: String? = null,
+    @SerialName("current_id") val currentId: String? = null,
 )
 
 @Serializable
@@ -45,7 +47,9 @@ internal data class StoredTv(
     @SerialName("auth_key") val authKey: String,
     @SerialName("cert_sha256") val certificateSha256: String,
     @SerialName("paired_at") val pairedAtMillis: Long = 0,
-)
+) {
+    val id: String get() = toModel().id
+}
 
 /** Turns the stored state into an encrypted file and back. A file that can't be decrypted counts as corrupt. */
 internal class EncryptedPairingsSerializer(private val cipher: SecretCipher) : Serializer<StoredPairings> {
@@ -74,19 +78,28 @@ internal class EncryptedPairingsSerializer(private val cipher: SecretCipher) : S
 
 @Singleton
 internal class DataStorePairingStore @Inject constructor(private val dataStore: DataStore<StoredPairings>) :
-    PairingStore {
-    override val currentTv: Flow<PairedTv?> = dataStore.data.map { stored ->
-        stored.tvs.firstOrNull { it.host == stored.currentHost }?.toModel()
-    }
+    PairingStore,
+    PairedTvs {
+    override val currentTv: Flow<PairedTv?> = dataStore.data.map { it.current?.toModel() }
 
     // DataStore skips the write when the value is unchanged, so this only writes the first time.
     override suspend fun deviceId(): String =
         dataStore.updateData { if (it.deviceId != null) it else it.copy(deviceId = newDeviceId()) }.deviceId!!
 
-    override suspend fun save(tv: PairedTv) {
-        dataStore.updateData { stored ->
-            stored.copy(tvs = stored.tvs.filterNot { it.host == tv.host } + tv.toStored(), currentHost = tv.host)
-        }
+    override suspend fun save(tv: PairedTv) = update { it.save(tv.toStored()) }
+
+    override val all: Flow<List<PairedTv>> = dataStore.data.map { stored -> stored.tvs.map { it.toModel() } }
+
+    override suspend fun select(id: String) = update { it.select(id) }
+
+    override suspend fun rename(id: String, name: String) = update { it.rename(id, name) }
+
+    override suspend fun forget(id: String) = update { it.forget(id) }
+
+    override suspend fun move(id: String, host: String) = update { it.move(id, host) }
+
+    private suspend fun update(change: (StoredPairings) -> StoredPairings) {
+        dataStore.updateData { change(it) }
     }
 
     private fun newDeviceId() = UUID.randomUUID().toString().replace("-", "").take(DEVICE_ID_LENGTH)
