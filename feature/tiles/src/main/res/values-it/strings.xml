@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_power">Accendi TV</string>
+    <string name="tile_mute">Muto TV</string>
+    <string name="tile_on">Accesa</string>
+    <string name="tile_off">Spenta</string>
+    <string name="tile_switching">Attendi…</string>
+    <string name="tile_connecting">Collegamento…</string>
+    <string name="tile_muted">Muto</string>
+    <string name="tile_sound_on">Audio attivo</string>
+    <string name="tile_tv_off">TV spenta</string>
+    <string name="tile_tap">Tocca</string>
+    <string name="tile_not_connected">Non collegata</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambilight_tab">Ambilight</string>
+    <string name="ambilight_follow_video">Segui video</string>
+    <string name="ambilight_follow_video_hint">I colori seguono le immagini</string>
+    <string name="ambilight_follow_audio">Segui audio</string>
+    <string name="ambilight_follow_audio_hint">Pulsa con musica e dialoghi</string>
+    <string name="ambilight_fixed_color">Colore fisso</string>
+    <string name="ambilight_fixed_color_hint">Un colore a tua scelta</string>
+    <string name="ambilight_lounge">Lounge</string>
+    <string name="ambilight_lounge_hint">Luce calda e soffusa</string>
+    <string name="ambilight_off">Spento</string>
+    <string name="ambilight_off_hint">Ambilight spento</string>
+    <string name="ambilight_color_orange">Arancione</string>
+    <string name="ambilight_color_coral">Rosso corallo</string>
+    <string name="ambilight_color_purple">Viola</string>
+    <string name="ambilight_color_blue">Blu</string>
+    <string name="ambilight_color_aqua">Acqua</string>
+    <string name="ambilight_color_white">Bianco</string>
+    <string name="ambilight_brightness">Luminosità</string>
+    <string name="ambilight_brightness_value">Luminosità %1$d</string>
+    <string name="ambilight_brightness_down">Riduci luminosità</string>
+    <string name="ambilight_brightness_up">Aumenta luminosità</string>
+    <string name="ambilight_failed">La TV non ha applicato la modifica</string>
+</resources>

@@ -1,10 +1,8 @@
 package com.lucaquaglio.telecomando.feature.pairing
 
-import androidx.compose.material3.Surface
-import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
-import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
 import com.lucaquaglio.telecomando.core.model.DiscoveredTv
 import com.lucaquaglio.telecomando.core.model.DiscoverySource
+import com.lucaquaglio.telecomando.core.testing.snapScreen
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,24 +13,18 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class PairingScreenshotTest {
-    private fun snap(name: String, state: PairingUiState, permission: Boolean = true) =
-        captureStill("src/test/screenshots/$name.png") {
-            // A Surface like the app's Scaffold, so text gets the theme's content colour.
-            TelecomandoTheme {
-                Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
-                    PairingContent(
-                        state = state,
-                        hasNetworkPermission = permission,
-                        onRequestPermission = {},
-                        onSelect = {},
-                        onSearchAgain = {},
-                        onManualAddressChange = {},
-                        onAddManual = {},
-                        onContinue = {},
-                    )
-                }
-            }
-        }
+    private fun snap(name: String, state: PairingUiState, permission: Boolean = true) = snapScreen(name) {
+        PairingContent(
+            state = state,
+            hasNetworkPermission = permission,
+            onRequestPermission = {},
+            onSelect = {},
+            onSearchAgain = {},
+            onManualAddressChange = {},
+            onAddManual = {},
+            onContinue = {},
+        )
+    }
 
     @Test
     fun twoTvsFound() = snap(
@@ -59,12 +51,8 @@ class PairingScreenshotTest {
     @Test
     fun permissionNeeded() = snap("pairing_permission", PairingUiState(), permission = false)
 
-    private fun snapPin(name: String, state: PinUiState) = captureStill("src/test/screenshots/$name.png") {
-        TelecomandoTheme {
-            Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
-                PinContent(state = state, onPinChange = {}, onPair = {}, onRetry = {})
-            }
-        }
+    private fun snapPin(name: String, state: PinUiState) = snapScreen(name) {
+        PinContent(state = state, onPinChange = {}, onPair = {}, onRetry = {})
     }
 
     @Test

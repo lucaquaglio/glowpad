@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 
 /** The full-width light call to action, e.g. "Pair and open the remote". */
@@ -28,7 +30,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         colors = ButtonDefaults.buttonColors(
             containerColor = TelecomandoColors.Text,
             contentColor = TelecomandoColors.Ink,
-            disabledContainerColor = TelecomandoColors.Disabled,
+            disabledContainerColor = TelecomandoColors.SurfacePressed,
             disabledContentColor = TelecomandoColors.TextMuted,
         ),
     ) {
@@ -57,8 +59,8 @@ fun PillButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = containerColor.copy(alpha = 0.4f),
-            disabledContentColor = contentColor.copy(alpha = 0.6f),
+            disabledContainerColor = TelecomandoColors.SurfacePressed,
+            disabledContentColor = TelecomandoColors.TextMuted,
         ),
     ) {
         Text(
@@ -66,6 +68,11 @@ fun PillButton(
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            // With large text a long name shrinks instead of losing its end.
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = 10.sp,
+                maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
+            ),
         )
     }
 }

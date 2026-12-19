@@ -6,6 +6,6 @@ plugins {
 dependencies {
     implementation(projects.core.data)
 
+    testImplementation(projects.core.testing)
     testImplementation(libs.roborazzi)
-    testImplementation(libs.roborazzi.compose)
 }
