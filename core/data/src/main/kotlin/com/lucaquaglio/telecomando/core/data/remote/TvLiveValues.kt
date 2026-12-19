@@ -1,0 +1,75 @@
+package com.lucaquaglio.telecomando.core.data.remote
+
+import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
+import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.data.connection.TvConnection
+import com.lucaquaglio.telecomando.core.network.JointSpaceClient
+import com.lucaquaglio.telecomando.core.network.audio.TvVolume
+import com.lucaquaglio.telecomando.core.network.audio.volume
+import com.lucaquaglio.telecomando.core.network.channel.TvChannel
+import com.lucaquaglio.telecomando.core.network.channel.currentChannel
+import com.lucaquaglio.telecomando.core.network.getOrNull
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The TV's volume and channel; null until the TV has said, and while it isn't connected. */
+data class LiveValues(val volume: TvVolume? = null, val channel: TvChannel? = null)
+
+/**
+ * Volume and channel as the TV reports them, never guessed by the app. While someone observes [values] and the TV
+ * is connected, they are read every [INTERVAL], so changes made with the TV's own remote show up too, and at once
+ * after [refresh].
+ */
+@Singleton
+class TvLiveValues internal constructor(
+    connection: Flow<ConnectionState>,
+    private val client: () -> JointSpaceClient?,
+    scope: CoroutineScope,
+) {
+    @Inject
+    internal constructor(connection: TvConnection, @ConnectionScope scope: CoroutineScope) :
+        this(connection.state, connection::client, scope)
+
+    /** Conflated: a refresh asked for during a read starts another read right after it, which sees the change. */
+    private val refreshes = Channel<Unit>(Channel.CONFLATED)
+
+    val values: StateFlow<LiveValues> = connection
+        .distinctUntilChanged()
+        .flatMapLatest { if (it is ConnectionState.Connected) poll() else flowOf(LiveValues()) }
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LiveValues())
+
+    /** Read again now, after a key that changes the volume or the channel. */
+    fun refresh() {
+        refreshes.trySend(Unit)
+    }
+
+    private fun poll(): Flow<LiveValues> = flow {
+        var last = LiveValues()
+        while (true) {
+            // A failed read keeps the last value: if the TV is really gone, the connection state says so.
+            client()?.volume()?.getOrNull()?.let { last = last.copy(volume = it) }
+            emit(last)
+            client()?.currentChannel()?.getOrNull()?.let { last = last.copy(channel = it) }
+            emit(last)
+            withTimeoutOrNull(INTERVAL) { refreshes.receive() }
+        }
+    }
+
+    companion object {
+        val INTERVAL: Duration = 1.seconds
+        private const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}

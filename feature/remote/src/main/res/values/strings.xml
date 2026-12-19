@@ -29,6 +29,12 @@
     <string name="remote_key_mute">Mute</string>
     <string name="remote_key_channel_up">Next channel</string>
     <string name="remote_key_channel_down">Previous channel</string>
+    <string name="remote_unmute">Unmute</string>
+    <string name="remote_volume">Vol</string>
+    <string name="remote_volume_value">Vol %1$d</string>
+    <string name="remote_volume_muted">Muted</string>
+    <string name="remote_channel">Ch</string>
+    <string name="remote_channel_value">Ch %1$s</string>
     <string name="remote_key_source">Source</string>
     <string name="remote_key_standby">Power</string>
 </resources>

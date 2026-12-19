@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -35,12 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.telecomando.core.designsystem.component.DPad
 import com.lucaquaglio.telecomando.core.designsystem.component.DPadLabels
 import com.lucaquaglio.telecomando.core.designsystem.component.LabeledKey
 import com.lucaquaglio.telecomando.core.designsystem.component.PrimaryButton
+import com.lucaquaglio.telecomando.core.designsystem.component.RockerKey
 import com.lucaquaglio.telecomando.core.designsystem.component.StatusDot
+import com.lucaquaglio.telecomando.core.designsystem.component.TextKey
 import com.lucaquaglio.telecomando.core.designsystem.component.TvPreview
 import com.lucaquaglio.telecomando.core.designsystem.icon.TelecomandoIcons
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
@@ -51,14 +55,19 @@ import com.lucaquaglio.telecomando.core.network.input.TvKey
 fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewModel()) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
+    val live by viewModel.live.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(viewModel, haptics) {
         viewModel.failures.collect { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
     }
     val network = rememberLocalNetworkPermission()
+    HardwareVolumeKeys(enabled = network.granted && connection is ConnectionState.Connected) { key, held ->
+        if (held) viewModel.repeat(key) else viewModel.press(key)
+    }
     RemoteContent(
         connection = connection,
         feedback = feedback,
+        live = live,
         onKey = viewModel::press,
         onPairAgain = onPairAgain,
         hasNetworkPermission = network.granted,
@@ -66,7 +75,7 @@ fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewM
     )
 }
 
-/** The remote screen: header, mini TV, the last key's outcome, and the navigation keys. */
+/** The remote screen: header, mini TV, the last key's outcome, navigation, volume and channel keys. */
 @Composable
 fun RemoteContent(
     connection: ConnectionState,
@@ -74,6 +83,7 @@ fun RemoteContent(
     onKey: (TvKey) -> Unit,
     onPairAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    live: LiveValues = LiveValues(),
     hasNetworkPermission: Boolean = true,
     onRequestPermission: () -> Unit = {},
 ) {
@@ -129,6 +139,7 @@ fun RemoteContent(
                     )
                 }
                 NavigationKeys(enabled = awake, onKey = press)
+                VolumeAndChannelKeys(live, enabled = awake, onKey = press)
             }
         }
     }
@@ -175,6 +186,50 @@ private fun NavigationKeys(enabled: Boolean, onKey: (TvKey) -> Unit) {
                 ok = stringResource(R.string.remote_key_ok),
             ),
             modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+}
+
+/** Volume on the left and channels on the right, each with the TV's own value, and mute in between. */
+@Composable
+private fun VolumeAndChannelKeys(live: LiveValues, enabled: Boolean, onKey: (TvKey) -> Unit) {
+    val volume = live.volume
+    val muted = volume?.muted == true
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RockerKey(
+            value = when {
+                volume == null -> stringResource(R.string.remote_volume)
+                muted -> stringResource(R.string.remote_volume_muted)
+                else -> stringResource(R.string.remote_volume_value, volume.current)
+            },
+            upIcon = TelecomandoIcons.Plus,
+            upLabel = stringResource(R.string.remote_key_volume_up),
+            onUp = { onKey(TvKey.VolumeUp) },
+            downIcon = TelecomandoIcons.Minus,
+            downLabel = stringResource(R.string.remote_key_volume_down),
+            onDown = { onKey(TvKey.VolumeDown) },
+            enabled = enabled,
+        )
+        TextKey(
+            label = stringResource(if (muted) R.string.remote_unmute else R.string.remote_key_mute),
+            onClick = { onKey(TvKey.Mute) },
+            enabled = enabled,
+            containerColor = if (muted) TelecomandoColors.SurfaceSelected else TelecomandoColors.Surface,
+            modifier = Modifier.weight(1f).height(59.dp),
+        )
+        RockerKey(
+            value = live.channel?.let { stringResource(R.string.remote_channel_value, it.preset) }
+                ?: stringResource(R.string.remote_channel),
+            upIcon = TelecomandoIcons.ChevronUp,
+            upLabel = stringResource(R.string.remote_key_channel_up),
+            onUp = { onKey(TvKey.ChannelUp) },
+            downIcon = TelecomandoIcons.ChevronDown,
+            downLabel = stringResource(R.string.remote_key_channel_down),
+            onDown = { onKey(TvKey.ChannelDown) },
+            enabled = enabled,
         )
     }
 }

@@ -1,10 +1,12 @@
 package com.lucaquaglio.telecomando.feature.remote
 
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -21,7 +23,15 @@ import org.junit.Test
 class RemoteViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private var result: TvResult<Unit> = TvResult.Success(Unit)
-    private val viewModel by lazy { RemoteViewModel(MutableStateFlow(ConnectionState.NoTv)) { result } }
+    private var refreshes = 0
+    private var sent = 0
+    private val viewModel by lazy {
+        RemoteViewModel(MutableStateFlow(ConnectionState.NoTv), MutableStateFlow(LiveValues()), { refreshes++ }) {
+            delay(100)
+            sent++
+            result
+        }
+    }
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -45,6 +55,32 @@ class RemoteViewModelTest {
         // After a rotation the last outcome is still shown, but there is nothing left to buzz.
         assertEquals(0, collectFailures())
         assertEquals(KeyFeedback(TvKey.Ok, sent = false, id = 2), viewModel.feedback.value)
+    }
+
+    @Test
+    fun `the values are read again after a key that changes them`() = runTest(dispatcher) {
+        viewModel.press(TvKey.Home)
+        advanceUntilIdle()
+        assertEquals(0, refreshes)
+        viewModel.press(TvKey.VolumeUp)
+        viewModel.press(TvKey.ChannelDown)
+        advanceUntilIdle()
+        assertEquals(2, refreshes)
+        result = TvResult.Failure(TvError.Offline)
+        viewModel.press(TvKey.Mute)
+        advanceUntilIdle()
+        assertEquals(2, refreshes)
+    }
+
+    @Test
+    fun `repeats of a held key don't queue up behind a slow TV`() = runTest(dispatcher) {
+        viewModel.press(TvKey.VolumeUp)
+        repeat(5) { viewModel.repeat(TvKey.VolumeUp) }
+        advanceUntilIdle()
+        assertEquals(1, sent)
+        viewModel.repeat(TvKey.VolumeUp)
+        advanceUntilIdle()
+        assertEquals(2, sent)
     }
 
     /** Failure events a newly opened screen receives. */
