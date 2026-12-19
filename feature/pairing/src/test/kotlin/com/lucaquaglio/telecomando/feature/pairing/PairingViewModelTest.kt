@@ -4,6 +4,7 @@ import com.lucaquaglio.telecomando.core.data.discovery.TvDiscovery
 import com.lucaquaglio.telecomando.core.model.DiscoveredTv
 import com.lucaquaglio.telecomando.core.model.DiscoverySource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PairingViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val discovery = FakeDiscovery()
