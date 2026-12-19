@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
+import com.lucaquaglio.telecomando.core.data.connection.DefaultTvClientFactory
+import com.lucaquaglio.telecomando.core.data.connection.TvClientFactory
 import com.lucaquaglio.telecomando.core.data.discovery.NetworkTvDiscovery
 import com.lucaquaglio.telecomando.core.data.discovery.TvDiscovery
 import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingClientFactory
@@ -24,6 +27,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Hilt bindings for the data layer. */
 @Module
@@ -44,7 +50,15 @@ internal interface DataModule {
     @Binds
     fun pairingRepository(impl: DefaultPairingRepository): PairingRepository
 
+    @Binds
+    fun tvClientFactory(impl: DefaultTvClientFactory): TvClientFactory
+
     companion object {
+        @Provides
+        @Singleton
+        @ConnectionScope
+        fun connectionScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
         @Provides
         @Singleton
         fun pairingDataStore(@ApplicationContext context: Context, cipher: SecretCipher): DataStore<StoredPairings> =

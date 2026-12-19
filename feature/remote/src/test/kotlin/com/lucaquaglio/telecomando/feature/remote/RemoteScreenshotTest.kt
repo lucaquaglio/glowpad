@@ -1,0 +1,37 @@
+package com.lucaquaglio.telecomando.feature.remote
+
+import androidx.compose.material3.Surface
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
+import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
+import com.lucaquaglio.telecomando.core.model.PairedTv
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
+class RemoteScreenshotTest {
+    private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
+
+    private fun snap(name: String, state: ConnectionState) = captureRoboImage("src/test/screenshots/$name.png") {
+        TelecomandoTheme {
+            Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
+                RemoteContent(connection = state, onPairAgain = {})
+            }
+        }
+    }
+
+    @Test
+    fun connected() = snap("remote_connected", ConnectionState.Connected(tv))
+
+    @Test
+    fun standby() = snap("remote_standby", ConnectionState.Standby(tv))
+
+    @Test
+    fun unauthorized() = snap("remote_unauthorized", ConnectionState.Unauthorized(tv))
+}

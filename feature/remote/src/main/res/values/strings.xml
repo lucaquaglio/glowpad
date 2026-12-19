@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remote_status_connecting">Connecting…</string>
+    <string name="remote_status_connected">Connected</string>
+    <string name="remote_status_standby">Standby</string>
+    <string name="remote_status_offline">Not reachable · retrying</string>
+    <string name="remote_status_unauthorized">Pairing removed on the TV</string>
+    <string name="remote_status_certificate">TV identity changed</string>
+    <string name="remote_status_description">%1$s, %2$s</string>
+    <string name="remote_repair_body">The TV no longer accepts this phone. Pair again to keep using the remote.</string>
+    <string name="remote_repair">Pair again</string>
+</resources>
