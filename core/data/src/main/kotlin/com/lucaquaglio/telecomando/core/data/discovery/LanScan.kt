@@ -32,14 +32,16 @@ internal class SocketLanScan @Inject constructor(@ApplicationContext private val
         }
     }
 
-    /** This phone's addresses on Wi-Fi or cable, never on mobile data or a VPN. */
-    @Suppress("DEPRECATION")
+    /**
+     * This phone's addresses on the network that its connections use, if that is Wi-Fi or cable. Otherwise nothing is
+     * searched: the questions would leave through mobile data or a VPN, as would every command to a TV found elsewhere.
+     */
     private fun ownAddresses(): List<LinkAddress> {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return emptyList()
-        return connectivity.allNetworks
-            .filter { connectivity.getNetworkCapabilities(it)?.isLocal() == true }
-            .flatMap { connectivity.getLinkProperties(it)?.linkAddresses.orEmpty() }
-            .filter { it.address is Inet4Address }
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val network = connectivity?.activeNetwork
+            ?.takeIf { connectivity.getNetworkCapabilities(it)?.isLocal() == true }
+            ?: return emptyList()
+        return connectivity.getLinkProperties(network)?.linkAddresses.orEmpty().filter { it.address is Inet4Address }
     }
 
     private fun NetworkCapabilities.isLocal() = !hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
@@ -58,16 +60,18 @@ internal class SocketLanScan @Inject constructor(@ApplicationContext private val
     }
 }
 
-/** The smallest network that is searched whole: at most 254 addresses, also when the network is larger. */
-private const val SMALLEST_PREFIX = 24
+/** Of a network larger than this only the 256 addresses around the phone are searched. */
+private const val LARGEST_SEARCHED = 24
 
-/** The other addresses in the part of the network around [own]. */
+/** The other addresses that a device can have in the part of the network around [own]. */
 internal fun neighbours(own: Inet4Address, prefixLength: Int): List<String> {
-    val size = 1 shl (Int.SIZE_BITS - prefixLength.coerceIn(SMALLEST_PREFIX, Int.SIZE_BITS))
     val address = ByteBuffer.wrap(own.address).int
-    val network = address and -size
-    // The first address names the network and the last one is its broadcast.
-    return (1 until size - 1).map { network + it }.filter { it != address }.map { host ->
+    val hostBits = (1L shl (Int.SIZE_BITS - prefixLength)).toInt() - 1
+    // The first address of the network is its name and the last one its broadcast.
+    val reserved = setOf(address and hostBits.inv(), address or hostBits)
+    val size = 1 shl (Int.SIZE_BITS - prefixLength.coerceAtLeast(LARGEST_SEARCHED))
+    val first = address and -size
+    return (0 until size).map { first + it }.filter { it != address && it !in reserved }.map { host ->
         InetAddress.getByAddress(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(host).array()).hostAddress.orEmpty()
     }
 }

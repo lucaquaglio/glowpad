@@ -76,8 +76,11 @@ class TvDiscoveryTest {
 
     @Test
     fun `a large network is scanned only near the phone and a single address not at all`() {
+        // Inside a large network .0 and .255 are ordinary addresses.
         val large = neighbours(ip("10.1.200.7"), 8)
-        assertEquals(253, large.size)
+        assertEquals(255, large.size)
+        assertEquals(listOf("10.1.200.0", "10.1.200.255"), listOf(large.first(), large.last()))
+        assertEquals("10.0.0.1", neighbours(ip("10.0.0.7"), 8).first())
         assertEquals(setOf("10.1.200"), large.map { it.substringBeforeLast('.') }.toSet())
         assertEquals(emptyList<String>(), neighbours(ip("10.0.0.6"), 32))
     }
