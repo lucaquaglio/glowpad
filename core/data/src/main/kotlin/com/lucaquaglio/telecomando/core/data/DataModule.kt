@@ -21,6 +21,7 @@ import com.lucaquaglio.telecomando.core.data.remote.ConnectionInputSelector
 import com.lucaquaglio.telecomando.core.data.remote.ConnectionKeySender
 import com.lucaquaglio.telecomando.core.data.remote.InputSelector
 import com.lucaquaglio.telecomando.core.data.remote.KeySender
+import com.lucaquaglio.telecomando.core.data.remote.TvApps
 import com.lucaquaglio.telecomando.core.data.store.DataStorePairingStore
 import com.lucaquaglio.telecomando.core.data.store.EncryptedPairingsSerializer
 import com.lucaquaglio.telecomando.core.data.store.KeystoreSecretCipher
@@ -66,6 +67,9 @@ internal interface DataModule {
 
     @Binds
     fun appLauncher(impl: ConnectionAppLauncher): AppLauncher
+
+    @Binds
+    fun tvApps(impl: ConnectionAppLauncher): TvApps
 
     @Binds
     fun inputSelector(impl: ConnectionInputSelector): InputSelector

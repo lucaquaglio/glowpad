@@ -27,6 +27,7 @@ class SourcesScreenshotTest {
                     accent = TelecomandoColors.GlowOrange,
                     onInput = {},
                     onList = {},
+                    onApp = {},
                     modifier = Modifier.padding(20.dp),
                 )
             }
@@ -35,6 +36,16 @@ class SourcesScreenshotTest {
 
     @Test
     fun hdmiActive() = snap("sources_hdmi_active", SourcesState(TvInput.Hdmi1))
+
+    @Test
+    fun appActive() = snap(
+        "sources_app_active",
+        SourcesState(
+            apps = listOf("Netflix", "YouTube", "Prime Video", "RaiPlay", "Collezione TV Philips").map {
+                SourceApp(it, it, active = it == "RaiPlay")
+            },
+        ),
+    )
 
     @Test
     fun failed() = snap("sources_failed", SourcesState(failed = true))

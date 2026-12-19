@@ -9,7 +9,9 @@ import com.lucaquaglio.telecomando.core.data.remote.AppLauncher
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.KeySender
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
+import com.lucaquaglio.telecomando.core.data.remote.NowPlaying
 import com.lucaquaglio.telecomando.core.data.remote.TvLiveValues
+import com.lucaquaglio.telecomando.core.data.remote.TvNowPlaying
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
@@ -20,10 +22,12 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -44,13 +48,23 @@ class RemoteViewModel internal constructor(
     /** Observed with the screen's lifecycle, so the heartbeat stops when the app leaves the screen. */
     val connection: StateFlow<ConnectionState>,
     val live: StateFlow<LiveValues>,
+    nowPlaying: Flow<NowPlaying?>,
     private val refreshLive: () -> Unit,
     private val apps: AppLauncher,
     private val keys: KeySender,
 ) : ViewModel() {
     @Inject
-    constructor(connection: TvConnection, live: TvLiveValues, apps: AppLauncher, keys: KeySender) :
-        this(connection.state, live.values, live::refresh, apps, keys)
+    constructor(
+        connection: TvConnection,
+        live: TvLiveValues,
+        nowPlaying: TvNowPlaying,
+        apps: AppLauncher,
+        keys: KeySender,
+    ) : this(connection.state, live.values, nowPlaying.state, live::refresh, apps, keys)
+
+    /** What's on the TV's screen, null when it can't be told. */
+    val nowPlaying: StateFlow<NowPlaying?> =
+        nowPlaying.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     private val _feedback = MutableStateFlow<RemoteFeedback?>(null)
     val feedback: StateFlow<RemoteFeedback?> = _feedback.asStateFlow()
@@ -136,6 +150,7 @@ class RemoteViewModel internal constructor(
 
     internal companion object {
         val POWER_TIMEOUT = 10.seconds
+        private const val STOP_TIMEOUT_MILLIS = 5_000L
         private val changesLiveValues =
             setOf(TvKey.VolumeUp, TvKey.VolumeDown, TvKey.Mute, TvKey.ChannelUp, TvKey.ChannelDown)
     }

@@ -53,6 +53,10 @@ fun SourcesControls(enabled: Boolean, accent: Color, viewModel: SourcesViewModel
             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
             viewModel.showList()
         },
+        onApp = {
+            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            viewModel.open(it)
+        },
     )
 }
 
@@ -63,6 +67,7 @@ internal fun SourcesContent(
     accent: Color,
     onInput: (TvInput) -> Unit,
     onList: () -> Unit,
+    onApp: (SourceApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -101,6 +106,7 @@ internal fun SourcesContent(
             enabled = enabled,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         )
+        AppsGrid(state.apps, enabled, accent, onApp)
     }
 }
 

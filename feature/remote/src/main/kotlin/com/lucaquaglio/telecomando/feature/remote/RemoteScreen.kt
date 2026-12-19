@@ -44,6 +44,7 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
+import com.lucaquaglio.telecomando.core.data.remote.NowPlaying
 import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.telecomando.core.designsystem.component.DPad
 import com.lucaquaglio.telecomando.core.designsystem.component.DPadLabels
@@ -74,6 +75,7 @@ fun RemoteScreen(
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
+    val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val switchingPower by viewModel.switchingPower.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(viewModel, haptics) {
@@ -87,6 +89,7 @@ fun RemoteScreen(
         connection = connection,
         feedback = feedback,
         live = live,
+        nowPlaying = nowPlaying,
         onKey = viewModel::press,
         onApp = viewModel::open,
         onPower = viewModel::togglePower,
@@ -112,6 +115,7 @@ fun RemoteContent(
     onPairAgain: () -> Unit,
     modifier: Modifier = Modifier,
     live: LiveValues = LiveValues(),
+    nowPlaying: NowPlaying? = null,
     switchingPower: Boolean = false,
     hasNetworkPermission: Boolean = true,
     onRequestPermission: () -> Unit = {},
@@ -157,6 +161,7 @@ fun RemoteContent(
             TvPreview(
                 isOn = awake,
                 glow = if (awake) glow else AmbilightGlow.None,
+                label = nowPlaying.label(),
             )
             FeedbackLine(feedback)
         }
@@ -316,6 +321,16 @@ private fun FeedbackLine(feedback: RemoteFeedback?) {
                 .semantics { if (feedback?.sent == false) liveRegion = LiveRegionMode.Polite },
         )
     }
+}
+
+@Composable
+private fun NowPlaying?.label(): String = when (this) {
+    null -> ""
+    is NowPlaying.App -> label
+    is NowPlaying.Channel ->
+        channel.name.ifBlank { stringResource(R.string.remote_channel_value, channel.preset) }
+    is NowPlaying.Hdmi -> stringResource(R.string.remote_now_hdmi, number)
+    NowPlaying.Home -> stringResource(R.string.remote_now_home)
 }
 
 @StringRes

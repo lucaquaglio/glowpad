@@ -1,8 +1,13 @@
 package com.lucaquaglio.telecomando.feature.sources
 
+import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.InputSelector
+import com.lucaquaglio.telecomando.core.data.remote.TvApps
 import com.lucaquaglio.telecomando.core.data.remote.TvInput
 import com.lucaquaglio.telecomando.core.network.TvResult
+import com.lucaquaglio.telecomando.core.network.app.TvApp
+import com.lucaquaglio.telecomando.core.network.app.TvComponent
+import com.lucaquaglio.telecomando.core.network.app.TvIntent
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,8 +34,18 @@ class SourcesViewModelTest {
             return accepts
         }
     }
+    private val foreground = MutableStateFlow<String?>(null)
+    private val opened = mutableListOf<String>()
+    private val apps = object : TvApps {
+        override val all = MutableStateFlow(emptyList<TvApp>())
+
+        override suspend fun open(packageName: String): AppLaunch {
+            opened += packageName
+            return AppLaunch.Opened
+        }
+    }
     private val viewModel by lazy {
-        SourcesViewModel(inputs) { key ->
+        SourcesViewModel(inputs, apps, foreground) { key ->
             pressed += key
             TvResult.Success(Unit)
         }
@@ -59,5 +74,25 @@ class SourcesViewModelTest {
         runCurrent()
         assertEquals(SourcesState(TvInput.Hdmi1), viewModel.state.value)
         assertEquals(listOf(TvKey.Source), pressed)
+    }
+
+    @Test
+    fun `each app shows once, without the inputs, and the one in front is active`() = runTest(dispatcher) {
+        backgroundScope.launch { viewModel.state.collect {} }
+        apps.all.value = listOf(
+            "Netflix" to "com.netflix.ninja",
+            "TV" to "org.droidtv.playtv",
+            "Settings" to "org.droidtv.settings",
+            "Install channels" to "org.droidtv.settings",
+            "" to "com.example.unnamed",
+        ).map { (label, name) -> TvApp(label, TvIntent(TvComponent(name, "Main"))) }
+        foreground.value = "org.droidtv.settings"
+        runCurrent()
+        val netflix = SourceApp("com.netflix.ninja", "Netflix")
+        val settings = SourceApp("org.droidtv.settings", "Settings", active = true)
+        assertEquals(listOf(netflix, settings), viewModel.state.value.apps)
+        viewModel.open(netflix)
+        runCurrent()
+        assertEquals(listOf("com.netflix.ninja"), opened)
     }
 }

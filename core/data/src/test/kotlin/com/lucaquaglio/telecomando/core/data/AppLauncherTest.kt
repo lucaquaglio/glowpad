@@ -1,12 +1,15 @@
 package com.lucaquaglio.telecomando.core.data
 
+import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.CommandQueue
 import com.lucaquaglio.telecomando.core.data.remote.ConnectionAppLauncher
 import com.lucaquaglio.telecomando.core.data.remote.ConnectionKeySender
+import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvEndpoint
+import com.lucaquaglio.telecomando.core.network.app.TvApp
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -14,9 +17,13 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -51,7 +58,12 @@ class AppLauncherTest {
 
     private var current: JointSpaceClient? = client()
     private val commands = CommandQueue()
-    private val launcher = ConnectionAppLauncher(commands) { current }
+    private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
+    private val connection = MutableStateFlow<ConnectionState>(ConnectionState.Connected(tv))
+    private val time = TestTimeSource()
+    private val launcher = ConnectionAppLauncher(commands, connection, time) { current }
+
+    private suspend fun listed() = launcher.all.first { it.isNotEmpty() }.map { it.intent.component.packageName }
 
     @Test
     fun `opens the app with the TV's own intent and keeps the list`() = runTest {
@@ -78,6 +90,36 @@ class AppLauncherTest {
         assertEquals(emptyList<String>(), launched)
         installed = installed + "com.google.android.youtube.tv"
         assertEquals(AppLaunch.Opened, launcher.launch(AppShortcut.YouTube))
+    }
+
+    @Test
+    fun `the list is shared with the launcher and read again after ten minutes`() = runTest {
+        assertEquals(installed, listed())
+        assertEquals(AppLaunch.Opened, launcher.open("com.netflix.ninja"))
+        listed()
+        assertEquals(1, lists)
+        time += 11.minutes
+        installed = installed + "it.rainet.androidtv"
+        launcher.all.first { it.size == 3 }
+        assertEquals(2, lists)
+    }
+
+    @Test
+    fun `the list is asked again until the TV answers`() = runTest {
+        listStatus = HttpStatusCode.InternalServerError
+        val found = async { listed() }
+        delay(1_000)
+        assertEquals(1, lists)
+        listStatus = HttpStatusCode.OK
+        assertEquals(installed, found.await())
+        assertEquals(2, lists)
+    }
+
+    @Test
+    fun `nothing is listed while the TV isn't connected`() = runTest {
+        connection.value = ConnectionState.Standby(tv)
+        assertEquals(emptyList<TvApp>(), launcher.all.first())
+        assertEquals(0, lists)
     }
 
     @Test
