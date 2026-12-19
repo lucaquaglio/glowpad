@@ -1,0 +1,71 @@
+package com.lucaquaglio.glowpad.feature.pairing
+
+import com.lucaquaglio.glowpad.core.data.store.PairedTvs
+import com.lucaquaglio.glowpad.core.model.PairedTv
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+class TvsViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
+    private val current = MutableStateFlow<PairedTv?>(tv)
+    private var diskFull = false
+    private val calls = mutableListOf<String>()
+
+    private val store = object : PairedTvs {
+        override val all = MutableStateFlow(listOf(tv))
+
+        private fun record(call: String) {
+            if (diskFull) throw IOException("disk full")
+            calls += call
+        }
+
+        override suspend fun select(id: String) = record("select $id")
+
+        override suspend fun rename(id: String, name: String) = record("rename $id $name")
+
+        override suspend fun forget(id: String) = record("forget $id")
+
+        override suspend fun move(id: String, host: String) = record("move $host")
+    }
+    private val viewModel by lazy { TvsViewModel(store, current) }
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `a name is trimmed and a blank one ignored`() = runTest(dispatcher) {
+        viewModel.rename(tv, "  Salotto ")
+        viewModel.rename(tv, "   ")
+        runCurrent()
+        assertEquals(listOf("rename ${tv.id} Salotto"), calls)
+    }
+
+    @Test
+    fun `a change that can't be saved says so until one works`() = runTest(dispatcher) {
+        backgroundScope.launch { viewModel.state.collect {} }
+        diskFull = true
+        viewModel.forget(tv)
+        runCurrent()
+        assertEquals(TvsState(listOf(tv), tv.id, failed = true), viewModel.state.value)
+        diskFull = false
+        viewModel.select(tv)
+        runCurrent()
+        assertEquals(TvsState(listOf(tv), tv.id), viewModel.state.value)
+        assertEquals(listOf("select ${tv.id}"), calls)
+    }
+}

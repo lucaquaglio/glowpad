@@ -1,9 +1,9 @@
 import com.android.build.api.dsl.LibraryExtension
-import com.lucaquaglio.telecomando.buildlogic.configureStaticAnalysis
-import com.lucaquaglio.telecomando.buildlogic.configureKotlinAndroid
-import com.lucaquaglio.telecomando.buildlogic.lib
-import com.lucaquaglio.telecomando.buildlogic.libs
-import com.lucaquaglio.telecomando.buildlogic.pluginId
+import com.lucaquaglio.glowpad.buildlogic.configureStaticAnalysis
+import com.lucaquaglio.glowpad.buildlogic.configureKotlinAndroid
+import com.lucaquaglio.glowpad.buildlogic.lib
+import com.lucaquaglio.glowpad.buildlogic.libs
+import com.lucaquaglio.glowpad.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -15,11 +15,11 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         configureStaticAnalysis()
         extensions.configure<LibraryExtension> {
             configureKotlinAndroid(this)
-            testOptions.targetSdk = com.lucaquaglio.telecomando.buildlogic.AppConfig.TARGET_SDK
-            lint.targetSdk = com.lucaquaglio.telecomando.buildlogic.AppConfig.TARGET_SDK
+            testOptions.targetSdk = com.lucaquaglio.glowpad.buildlogic.AppConfig.TARGET_SDK
+            lint.targetSdk = com.lucaquaglio.glowpad.buildlogic.AppConfig.TARGET_SDK
             defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
             // Module namespace derived from the Gradle path, e.g. :core:network -> ...core.network
-            namespace = com.lucaquaglio.telecomando.buildlogic.AppConfig.NAMESPACE +
+            namespace = com.lucaquaglio.glowpad.buildlogic.AppConfig.NAMESPACE +
                 path.replace(':', '.').replace('-', '_')
         }
         dependencies {

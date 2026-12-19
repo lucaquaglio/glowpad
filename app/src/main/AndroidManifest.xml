@@ -2,14 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:name=".TelecomandoApplication"
+        android:name=".GlowpadApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Telecomando.Splash">
+        android:theme="@style/Theme.Glowpad.Splash">
         <activity
             android:name=".MainActivity"
             android:exported="true"

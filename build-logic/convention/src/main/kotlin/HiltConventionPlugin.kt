@@ -1,6 +1,6 @@
-import com.lucaquaglio.telecomando.buildlogic.lib
-import com.lucaquaglio.telecomando.buildlogic.libs
-import com.lucaquaglio.telecomando.buildlogic.pluginId
+import com.lucaquaglio.glowpad.buildlogic.lib
+import com.lucaquaglio.glowpad.buildlogic.libs
+import com.lucaquaglio.glowpad.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies

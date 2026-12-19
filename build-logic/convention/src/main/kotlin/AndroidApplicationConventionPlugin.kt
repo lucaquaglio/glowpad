@@ -1,9 +1,9 @@
 import com.android.build.api.dsl.ApplicationExtension
-import com.lucaquaglio.telecomando.buildlogic.AppConfig
-import com.lucaquaglio.telecomando.buildlogic.configureStaticAnalysis
-import com.lucaquaglio.telecomando.buildlogic.configureKotlinAndroid
-import com.lucaquaglio.telecomando.buildlogic.libs
-import com.lucaquaglio.telecomando.buildlogic.pluginId
+import com.lucaquaglio.glowpad.buildlogic.AppConfig
+import com.lucaquaglio.glowpad.buildlogic.configureStaticAnalysis
+import com.lucaquaglio.glowpad.buildlogic.configureKotlinAndroid
+import com.lucaquaglio.glowpad.buildlogic.libs
+import com.lucaquaglio.glowpad.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure

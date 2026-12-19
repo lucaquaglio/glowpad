@@ -11,7 +11,7 @@ git push origin v0.1.0
 
 ## Once, before the first release
 
-1. **Play Console.** Create a developer account and an app with the package name `com.lucaquaglio.telecomando`, which can
+1. **Play Console.** Create a developer account and an app with the package name `com.lucaquaglio.glowpad`, which can
    never change afterwards. Accept Play App Signing: Google then keeps the key that signs the installed app, and the one
    below only proves who uploads.
 2. **Upload key.** Create it on your own computer, and keep the file and its passwords somewhere safe outside the

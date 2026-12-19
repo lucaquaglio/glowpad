@@ -115,10 +115,10 @@ ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 
 # Convention plugins (build-logic)
-telecomando-android-application = { id = "telecomando.android.application" }
-telecomando-android-application-compose = { id = "telecomando.android.application.compose" }
-telecomando-android-library = { id = "telecomando.android.library" }
-telecomando-android-library-compose = { id = "telecomando.android.library.compose" }
-telecomando-android-feature = { id = "telecomando.android.feature" }
-telecomando-hilt = { id = "telecomando.hilt" }
-telecomando-jvm-library = { id = "telecomando.jvm.library" }
+glowpad-android-application = { id = "glowpad.android.application" }
+glowpad-android-application-compose = { id = "glowpad.android.application.compose" }
+glowpad-android-library = { id = "glowpad.android.library" }
+glowpad-android-library-compose = { id = "glowpad.android.library.compose" }
+glowpad-android-feature = { id = "glowpad.android.feature" }
+glowpad-hilt = { id = "glowpad.hilt" }
+glowpad-jvm-library = { id = "glowpad.jvm.library" }

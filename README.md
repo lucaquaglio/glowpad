@@ -43,7 +43,7 @@ again after larger changes to the screens, on an emulator (Android 13 or later, 
 ```bash
 python3 tools/fake-tv/fake_tv.py --pin 1234        # the recording pairs with this TV, at 10.0.2.2
 ./gradlew :app:generateReleaseBaselineProfile
-./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.lucaquaglio.telecomando.benchmark.StartupBenchmark -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.lucaquaglio.glowpad.benchmark.StartupBenchmark -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 ```
 
 Both install the release build on **every** connected device, and recording deletes that build's data and pairings. Set

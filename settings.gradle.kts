@@ -21,7 +21,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "telecomando-oled"
+rootProject.name = "glowpad"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

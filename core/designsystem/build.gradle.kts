@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.telecomando.android.library.compose)
+    alias(libs.plugins.glowpad.android.library.compose)
     alias(libs.plugins.roborazzi)
 }
 
