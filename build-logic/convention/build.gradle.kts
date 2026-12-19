@@ -2,7 +2,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.lucaquaglio.telecomando.buildlogic"
+group = "com.lucaquaglio.glowpad.buildlogic"
 
 java {
     toolchain {
@@ -21,31 +21,31 @@ dependencies {
 gradlePlugin {
     plugins {
         register("androidApplication") {
-            id = "telecomando.android.application"
+            id = "glowpad.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
         register("androidApplicationCompose") {
-            id = "telecomando.android.application.compose"
+            id = "glowpad.android.application.compose"
             implementationClass = "AndroidApplicationComposeConventionPlugin"
         }
         register("androidLibrary") {
-            id = "telecomando.android.library"
+            id = "glowpad.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
         }
         register("androidLibraryCompose") {
-            id = "telecomando.android.library.compose"
+            id = "glowpad.android.library.compose"
             implementationClass = "AndroidLibraryComposeConventionPlugin"
         }
         register("androidFeature") {
-            id = "telecomando.android.feature"
+            id = "glowpad.android.feature"
             implementationClass = "AndroidFeatureConventionPlugin"
         }
         register("hilt") {
-            id = "telecomando.hilt"
+            id = "glowpad.hilt"
             implementationClass = "HiltConventionPlugin"
         }
         register("jvmLibrary") {
-            id = "telecomando.jvm.library"
+            id = "glowpad.jvm.library"
             implementationClass = "JvmLibraryConventionPlugin"
         }
     }
