@@ -5,6 +5,7 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.connection.TvConnection
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvResult
+import com.lucaquaglio.telecomando.core.network.app.currentActivity
 import com.lucaquaglio.telecomando.core.network.audio.TvVolume
 import com.lucaquaglio.telecomando.core.network.audio.volume
 import com.lucaquaglio.telecomando.core.network.channel.TvChannel
@@ -26,11 +27,16 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The TV's volume and channel; null until the TV has said, and while it isn't connected. */
-data class LiveValues(val volume: TvVolume? = null, val channel: TvChannel? = null)
+/** Each is null until the TV has said, and while it isn't connected. */
+data class LiveValues(
+    val volume: TvVolume? = null,
+    val channel: TvChannel? = null,
+    /** The package of the app in front. */
+    val app: String? = null,
+)
 
 /**
- * Volume and channel as the TV reports them, never guessed by the app. While someone observes [values] and the TV
+ * Volume, channel and app as the TV reports them, never guessed by the app. While someone observes [values] and the TV
  * is connected, they are read every [INTERVAL], so changes made with the TV's own remote show up too, and at once
  * after [refresh].
  */
@@ -65,6 +71,8 @@ class TvLiveValues internal constructor(
             emit(last)
             // Unlike a failed read, an answer without a channel clears it.
             (client()?.currentChannel() as? TvResult.Success)?.let { last = last.copy(channel = it.value) }
+            emit(last)
+            client()?.currentActivity()?.getOrNull()?.let { last = last.copy(app = it.packageName) }
             emit(last)
             withTimeoutOrNull(INTERVAL) { refreshes.receive() }
         }

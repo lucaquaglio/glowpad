@@ -5,7 +5,6 @@ import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.app.TvComponent
 import com.lucaquaglio.telecomando.core.network.app.TvIntent
-import com.lucaquaglio.telecomando.core.network.app.currentActivity
 import com.lucaquaglio.telecomando.core.network.app.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,21 +14,21 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 
-private const val TV_APP = "org.droidtv.playtv"
+internal const val TV_APP = "org.droidtv.playtv"
 private const val MEDIA_APP = "org.droidtv.contentexplorer"
 
 /** What the TV can show besides apps, with the TV app each one appears in. */
-enum class TvInput(internal val packageName: String) {
+enum class TvInput(val packageName: String, internal val hdmi: Int? = null) {
     Tv(TV_APP),
-    Hdmi1(TV_APP),
-    Hdmi2(TV_APP),
-    Hdmi3(TV_APP),
-    Hdmi4(TV_APP),
+    Hdmi1(TV_APP, hdmi = 1),
+    Hdmi2(TV_APP, hdmi = 2),
+    Hdmi3(TV_APP, hdmi = 3),
+    Hdmi4(TV_APP, hdmi = 4),
     Usb(MEDIA_APP),
 }
 
@@ -49,29 +48,31 @@ interface InputSelector {
 @Singleton
 class ConnectionInputSelector internal constructor(
     private val commands: CommandQueue,
+    /** The package of the app in front on the TV, null while unknown. */
+    foreground: Flow<String?>,
     private val time: TimeSource,
     private val client: () -> JointSpaceClient?,
 ) : InputSelector {
     @Inject
-    internal constructor(commands: CommandQueue, connection: TvConnection) :
-        this(commands, TimeSource.Monotonic, connection::client)
+    internal constructor(commands: CommandQueue, live: TvLiveValues, connection: TvConnection) :
+        this(commands, live.values.map { it.app }, TimeSource.Monotonic, connection::client)
 
     private class Choice(val input: TvInput, val tv: JointSpaceClient, val settled: TimeMark)
 
     private val choice = MutableStateFlow<Choice?>(null)
-    private val foreground = MutableStateFlow<String?>(null)
 
-    override val active: Flow<TvInput?> = channelFlow {
-        launch {
-            while (true) {
-                check()
-                delay(INTERVAL)
+    override val active: Flow<TvInput?> =
+        combine(choice, foreground.distinctUntilChanged()) { chosen, app -> chosen to app }
+            .transformLatest { (chosen, app) ->
+                val current = chosen?.takeIf { it.tv === client() }?.input
+                emit(current ?: TvInput.Usb.takeIf { app == MEDIA_APP })
+                if (chosen != null && app != null && app != chosen.input.packageName) {
+                    // Right after the choice the old app, then the Assistant, are in front for a moment.
+                    delay(-chosen.settled.elapsedNow())
+                    choice.compareAndSet(chosen, null)
+                }
             }
-        }
-        combine(choice, foreground) { chosen, app -> chosen?.input ?: TvInput.Usb.takeIf { app == MEDIA_APP } }
             .distinctUntilChanged()
-            .collect { send(it) }
-    }
 
     override suspend fun select(input: TvInput): Boolean = commands.inOrder {
         val tv = client()
@@ -80,25 +81,10 @@ class ConnectionInputSelector internal constructor(
         accepted
     }
 
-    /** Forget the choice once the TV shows another app; right after it, the Assistant is in front for a moment. */
-    private suspend fun check() {
-        val tv = client()
-        val before = choice.value
-        val app = (tv?.currentActivity() as? TvResult.Success)?.value?.packageName
-        if (app != null) foreground.value = app
-        val gone = before != null &&
-            (before.tv !== tv || app != null && app != before.input.packageName && before.settled.hasPassedNow())
-        // Not if another input was selected while the TV was answering.
-        if (gone) choice.compareAndSet(before, null)
-    }
-
-    private fun TvInput.intent(): TvIntent = when (this) {
-        TvInput.Tv -> TvIntent(TvComponent(TV_APP, "$TV_APP.PlayTvActivity"), ACTION_MAIN)
-        TvInput.Hdmi1 -> search("HDMI 1")
-        TvInput.Hdmi2 -> search("HDMI 2")
-        TvInput.Hdmi3 -> search("HDMI 3")
-        TvInput.Hdmi4 -> search("HDMI 4")
-        TvInput.Usb -> TvIntent(TvComponent(MEDIA_APP, "$MEDIA_APP.MainActivity"), ACTION_MAIN)
+    private fun TvInput.intent(): TvIntent = when {
+        hdmi != null -> search("HDMI $hdmi")
+        this == TvInput.Usb -> TvIntent(TvComponent(MEDIA_APP, "$MEDIA_APP.MainActivity"), ACTION_MAIN)
+        else -> TvIntent(TvComponent(TV_APP, "$TV_APP.PlayTvActivity"), ACTION_MAIN)
     }
 
     /** The exact request tried on the 65OLED803, odd action included. */
@@ -112,7 +98,6 @@ class ConnectionInputSelector internal constructor(
         const val ACTION_MAIN = "android.intent.action.MAIN"
         const val ASSISTANT = "com.google.android.katniss"
         const val SEARCH = "com.google.android.apps.tvsearch.app.launch.trampoline.SearchActivityTrampoline"
-        val INTERVAL = 2.seconds
 
         /** HDMI 1 took 2.3 s on the 65OLED803. */
         val SETTLE = 8.seconds

@@ -8,14 +8,13 @@ import com.lucaquaglio.telecomando.core.network.TvEndpoint
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
 import org.junit.Assert.assertEquals
@@ -25,7 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InputSelectorTest {
-    private var app = "com.google.android.tvlauncher"
+    private val app = MutableStateFlow<String?>("com.google.android.tvlauncher")
     private var launchStatus = HttpStatusCode.OK
     private val launched = mutableListOf<String>()
     private var current: JointSpaceClient? = null
@@ -36,13 +35,8 @@ class InputSelectorTest {
         engine = MockEngine.create {
             dispatcher = StandardTestDispatcher(testScheduler)
             addHandler { request ->
-                if (request.url.encodedPath.endsWith("activities/current")) {
-                    val json = headersOf(HttpHeaders.ContentType, "application/json")
-                    respond("""{"component":{"packageName":"$app","className":"NA"}}""", HttpStatusCode.OK, json)
-                } else {
-                    launched += request.body.toByteArray().decodeToString()
-                    respond("", launchStatus)
-                }
+                launched += request.body.toByteArray().decodeToString()
+                respond("", launchStatus)
             }
         },
         credentials = { null },
@@ -50,10 +44,15 @@ class InputSelectorTest {
 
     private fun TestScope.selector(): ConnectionInputSelector {
         current = client()
-        val selector = ConnectionInputSelector(CommandQueue(), testTimeSource) { current }
+        val selector = ConnectionInputSelector(CommandQueue(), app, testTimeSource) { current }
         backgroundScope.launch { selector.active.collect { active.value = it } }
-        advanceTimeBy(10)
+        runCurrent()
         return selector
+    }
+
+    private fun TestScope.show(packageName: String?) {
+        app.value = packageName
+        runCurrent()
     }
 
     @Test
@@ -81,34 +80,44 @@ class InputSelectorTest {
     fun `the selected input stays active while the Assistant switches to it, until another app opens`() = runTest {
         val selector = selector()
         selector.select(TvInput.Hdmi2)
-        app = "com.google.android.katniss"
+        advanceTimeBy(1_000)
+        show("com.google.android.katniss")
         advanceTimeBy(3_000)
         assertEquals(TvInput.Hdmi2, active.value)
-        app = "org.droidtv.playtv"
+        show("org.droidtv.playtv")
         advanceTimeBy(20_000)
         assertEquals(TvInput.Hdmi2, active.value)
-        app = "com.netflix.ninja"
-        advanceTimeBy(2_100)
+        show("com.netflix.ninja")
         assertNull(active.value)
         // Back in the TV app nobody knows which input it shows.
-        app = "org.droidtv.playtv"
-        advanceTimeBy(2_100)
+        show("org.droidtv.playtv")
         assertNull(active.value)
     }
 
     @Test
     fun `an input the TV never shows doesn't stay active`() = runTest {
         selector().select(TvInput.Hdmi3)
-        app = "com.google.android.katniss"
-        advanceTimeBy(10_100)
+        show("com.google.android.katniss")
+        advanceTimeBy(7_900)
+        assertEquals(TvInput.Hdmi3, active.value)
+        advanceTimeBy(200)
         assertNull(active.value)
+    }
+
+    @Test
+    fun `a moment without an answer doesn't lose the input`() = runTest {
+        app.value = "org.droidtv.playtv"
+        selector().select(TvInput.Hdmi1)
+        advanceTimeBy(20_000)
+        show(null)
+        show("org.droidtv.playtv")
+        assertEquals(TvInput.Hdmi1, active.value)
     }
 
     @Test
     fun `USB opened with the TV's own remote is recognised`() = runTest {
         selector()
-        app = "org.droidtv.contentexplorer"
-        advanceTimeBy(2_100)
+        show("org.droidtv.contentexplorer")
         assertEquals(TvInput.Usb, active.value)
     }
 
@@ -119,18 +128,19 @@ class InputSelectorTest {
         assertFalse(selector.select(TvInput.Tv))
         current = null
         assertFalse(selector.select(TvInput.Tv))
-        advanceTimeBy(100)
+        runCurrent()
         assertNull(active.value)
     }
 
     @Test
     fun `another TV doesn't inherit the input`() = runTest {
-        app = "org.droidtv.playtv"
+        app.value = "org.droidtv.playtv"
         selector().select(TvInput.Hdmi1)
-        advanceTimeBy(100)
+        runCurrent()
         assertEquals(TvInput.Hdmi1, active.value)
+        show(null)
         current = client()
-        advanceTimeBy(2_100)
+        show("org.droidtv.playtv")
         assertNull(active.value)
     }
 }

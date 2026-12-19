@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,8 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lucaquaglio.telecomando.core.data.remote.TvInput
 import com.lucaquaglio.telecomando.core.designsystem.component.SelectableTile
 import com.lucaquaglio.telecomando.core.designsystem.component.TextKey
@@ -35,8 +32,7 @@ import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 
 /** The Sources tab: the TV's inputs. Goes below the header and the mini TV. */
 @Composable
-fun SourcesControls(enabled: Boolean, accent: Color, viewModel: SourcesViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+fun SourcesControls(state: SourcesState, enabled: Boolean, accent: Color, viewModel: SourcesViewModel) {
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(viewModel, haptics) {
         viewModel.failures.collect { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
