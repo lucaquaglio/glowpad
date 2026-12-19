@@ -8,7 +8,7 @@
     <string name="tile_muted">Muted</string>
     <string name="tile_sound_on">Sound on</string>
     <string name="tile_tv_off">TV is off</string>
-    <string name="tile_tap_power">Tap to turn on or off</string>
-    <string name="tile_tap_mute">Tap to mute or unmute</string>
+    <!-- Longer texts scroll. -->
+    <string name="tile_tap">Tap to switch</string>
     <string name="tile_not_connected">Not connected</string>
 </resources>

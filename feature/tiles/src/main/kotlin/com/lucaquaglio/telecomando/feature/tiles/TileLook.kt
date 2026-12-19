@@ -16,14 +16,14 @@ internal fun powerLook(connection: ConnectionState, switching: Boolean, granted:
     switching -> TileLook(Tile.STATE_UNAVAILABLE, R.string.tile_switching)
     connection is ConnectionState.Connected -> TileLook(Tile.STATE_ACTIVE, R.string.tile_on)
     connection is ConnectionState.Standby -> TileLook(Tile.STATE_INACTIVE, R.string.tile_off)
-    !granted && connection.mayAnswer() -> TileLook(Tile.STATE_INACTIVE, R.string.tile_tap_power)
+    !granted && connection.mayAnswer() -> TileLook(Tile.STATE_INACTIVE, R.string.tile_tap)
     else -> unreachable(connection)
 }
 
 /** [muted] is null until the TV has said. */
 internal fun muteLook(connection: ConnectionState, muted: Boolean?, granted: Boolean): TileLook = when {
     connection is ConnectionState.Standby -> TileLook(Tile.STATE_UNAVAILABLE, R.string.tile_tv_off)
-    !granted && connection.mayAnswer() -> TileLook(Tile.STATE_INACTIVE, R.string.tile_tap_mute)
+    !granted && connection.mayAnswer() -> TileLook(Tile.STATE_INACTIVE, R.string.tile_tap)
     connection !is ConnectionState.Connected -> unreachable(connection)
     muted == null -> TileLook(Tile.STATE_UNAVAILABLE, R.string.tile_connecting)
     muted -> TileLook(Tile.STATE_ACTIVE, R.string.tile_muted)

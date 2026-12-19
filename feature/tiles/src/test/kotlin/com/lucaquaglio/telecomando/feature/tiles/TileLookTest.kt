@@ -48,11 +48,11 @@ class TileLookTest {
     fun `a TV the app may just be unable to reach can be tapped`() {
         listOf(ConnectionState.Connecting(tv), ConnectionState.Offline(tv)).forEach {
             assertEquals(
-                TileLook(Tile.STATE_INACTIVE, R.string.tile_tap_power),
+                TileLook(Tile.STATE_INACTIVE, R.string.tile_tap),
                 powerLook(it, switching = false, granted = false),
             )
             assertEquals(
-                TileLook(Tile.STATE_INACTIVE, R.string.tile_tap_mute),
+                TileLook(Tile.STATE_INACTIVE, R.string.tile_tap),
                 muteLook(it, muted = null, granted = false),
             )
         }
