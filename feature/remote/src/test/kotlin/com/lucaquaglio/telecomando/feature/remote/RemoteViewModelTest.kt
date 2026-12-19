@@ -29,12 +29,13 @@ class RemoteViewModelTest {
     private var result: TvResult<Unit> = TvResult.Success(Unit)
     private var refreshes = 0
     private var sent = 0
+    private var latencyMillis = 100L
     private var appResult = AppLaunch.Opened
     private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
     private val connection = MutableStateFlow<ConnectionState>(ConnectionState.NoTv)
     private val viewModel by lazy {
         RemoteViewModel(connection, MutableStateFlow(LiveValues()), { refreshes++ }, { appResult }) {
-            delay(100)
+            delay(latencyMillis)
             sent++
             result
         }
@@ -122,17 +123,41 @@ class RemoteViewModelTest {
     }
 
     @Test
-    fun `power can be tapped again when the key fails or the TV never switches`() = runTest(dispatcher) {
+    fun `power can be tapped again at once when the TV refuses the key`() = runTest(dispatcher) {
         connection.value = ConnectionState.Connected(tv)
-        result = TvResult.Failure(TvError.Offline)
+        result = TvResult.Failure(TvError.Http(500))
         viewModel.togglePower()
         advanceTimeBy(200)
         assertEquals(false, viewModel.switchingPower.value)
-        result = TvResult.Success(Unit)
+    }
+
+    @Test
+    fun `without an answer power waits, because the TV may have got the key`() = runTest(dispatcher) {
+        connection.value = ConnectionState.Connected(tv)
+        result = TvResult.Failure(TvError.Timeout)
         viewModel.togglePower()
-        advanceUntilIdle()
+        advanceTimeBy(9_990)
+        assertEquals(true, viewModel.switchingPower.value)
+        // The ten seconds count from the tap, not from the answer.
+        advanceTimeBy(20)
         assertEquals(false, viewModel.switchingPower.value)
-        assertEquals(2, sent)
+    }
+
+    @Test
+    fun `a power key still waiting its turn after ten seconds is dropped and reported`() = runTest(dispatcher) {
+        connection.value = ConnectionState.Connected(tv)
+        latencyMillis = 60_000
+        viewModel.togglePower()
+        advanceTimeBy(10_010)
+        assertEquals(false, viewModel.switchingPower.value)
+        assertEquals(KeyFeedback(TvKey.Standby, sent = false, id = 1), viewModel.feedback.value)
+        assertEquals(1, collectFailures())
+        assertEquals(0, sent)
+        // Nothing is left pending: a held volume key still repeats.
+        latencyMillis = 100
+        viewModel.repeat(TvKey.VolumeUp)
+        advanceUntilIdle()
+        assertEquals(1, sent)
     }
 
     @Test
