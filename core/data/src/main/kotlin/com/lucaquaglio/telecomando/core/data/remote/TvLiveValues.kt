@@ -72,7 +72,7 @@ class TvLiveValues internal constructor(
             // Unlike a failed read, an answer without a channel clears it.
             (client()?.currentChannel() as? TvResult.Success)?.let { last = last.copy(channel = it.value) }
             emit(last)
-            client()?.currentActivity()?.getOrNull()?.let { last = last.copy(app = it.packageName) }
+            (client()?.currentActivity() as? TvResult.Success)?.let { last = last.copy(app = it.value?.packageName) }
             emit(last)
             withTimeoutOrNull(INTERVAL) { refreshes.receive() }
         }

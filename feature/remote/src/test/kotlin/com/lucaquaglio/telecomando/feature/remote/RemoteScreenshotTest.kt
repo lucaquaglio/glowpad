@@ -6,6 +6,7 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
+import com.lucaquaglio.telecomando.core.data.remote.NowPlaying
 import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
@@ -41,6 +42,7 @@ class RemoteScreenshotTest {
                     connection = state,
                     feedback = feedback,
                     live = live,
+                    nowPlaying = live.channel?.let(NowPlaying::Channel),
                     onKey = {},
                     onApp = {},
                     onPower = {},
