@@ -20,6 +20,14 @@ class DigestTest {
     }
 
     @Test
+    fun `allows whitespace around the equals sign`() {
+        val challenge = DigestChallenge.parse("""Digest realm = "XTV", nonce = "abc", qop = "auth"""")
+        assertEquals("XTV", challenge?.realm)
+        assertEquals("abc", challenge?.nonce)
+        assertEquals("auth", challenge?.qop)
+    }
+
+    @Test
     fun `ignores non digest challenges`() {
         assertNull(DigestChallenge.parse("""Basic realm="x""""))
     }

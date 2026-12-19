@@ -37,9 +37,11 @@ import kotlinx.serialization.json.Json
  */
 class JointSpaceClient(
     val endpoint: TvEndpoint,
-    engine: HttpClientEngine,
+    private val engine: HttpClientEngine,
     credentials: () -> TvCredentials?,
     timeouts: Timeouts = Timeouts(),
+    /** True when this client created [engine] and must close it; Ktor never closes an engine passed in. */
+    private val ownsEngine: Boolean = false,
     @PublishedApi internal val certificateRejected: () -> Boolean = { false },
 ) : AutoCloseable {
 
@@ -94,7 +96,10 @@ class JointSpaceClient(
     /** `POST input/key`: one remote control key press, e.g. `CursorUp`, `Confirm`, `VolumeUp`. */
     suspend fun sendKey(key: String): TvResult<Unit> = post("input/key", KeyRequest(key))
 
-    override fun close() = http.close()
+    override fun close() {
+        http.close()
+        if (ownsEngine) engine.close()
+    }
 
     @PublishedApi
     internal fun HttpResponse.requireSuccess() {

@@ -20,7 +20,7 @@ internal data class DigestChallenge(
     val stale: Boolean,
 ) {
     companion object {
-        private val PARAM = Regex("""(\w+)=(?:"([^"]*)"|([^,\s]*))""")
+        private val PARAM = Regex("""(\w+)\s*=\s*(?:"([^"]*)"|([^,\s]*))""")
 
         fun parse(header: String): DigestChallenge? {
             val isDigest = header.trimStart().startsWith("Digest", ignoreCase = true)
@@ -88,8 +88,7 @@ internal class DigestAuthConfig {
  * That halves the round trips per key press compared with answering a 401 every time.
  */
 internal val DigestAuth = createClientPlugin("JointSpaceDigestAuth", ::DigestAuthConfig) {
-    val challenge = AtomicReference<DigestChallenge?>(null)
-    val nonceCount = AtomicInteger(0)
+    val current = AtomicReference<NonceState?>(null)
     val config = pluginConfig
 
     on(Send) { request ->
@@ -97,23 +96,32 @@ internal val DigestAuth = createClientPlugin("JointSpaceDigestAuth", ::DigestAut
         val uri = request.url.build().encodedPathAndQuery
         val method = request.method.value
 
-        val known = challenge.get()
+        val known = current.get()
         if (known != null) {
             request.headers[HttpHeaders.Authorization] =
-                Digest.authorization(credentials, known, method, uri, nonceCount.incrementAndGet(), config.cnonce())
+                Digest.authorization(credentials, known.challenge, method, uri, known.next(), config.cnonce())
         }
         val call = proceed(request)
         if (call.response.status != HttpStatusCode.Unauthorized) return@on call
 
         val fresh = call.response.headers[HttpHeaders.WWWAuthenticate]?.let(DigestChallenge::parse)
         // No challenge, or the same nonce rejected our answer: the credentials themselves are wrong.
-        val sameNonceRejected = fresh != null && fresh.nonce == known?.nonce && !fresh.stale
+        val sameNonceRejected = fresh != null && fresh.nonce == known?.challenge?.nonce && !fresh.stale
         if (fresh == null || sameNonceRejected) return@on call
 
-        challenge.set(fresh)
-        nonceCount.set(1)
+        // Concurrent requests may bring back the same new nonce: share one counter so no nc value repeats.
+        val state = current.updateAndGet { old ->
+            if (old?.challenge?.nonce == fresh.nonce) old else NonceState(fresh)
+        }!!
         request.headers[HttpHeaders.Authorization] =
-            Digest.authorization(credentials, fresh, method, uri, 1, config.cnonce())
+            Digest.authorization(credentials, state.challenge, method, uri, state.next(), config.cnonce())
         proceed(request)
     }
+}
+
+/** The TV's current nonce and how many times it has been used; `nc` must grow by one per request. */
+private class NonceState(val challenge: DigestChallenge) {
+    private val count = AtomicInteger(0)
+
+    fun next(): Int = count.incrementAndGet()
 }

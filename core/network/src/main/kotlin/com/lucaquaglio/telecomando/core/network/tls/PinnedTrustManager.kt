@@ -3,6 +3,7 @@ package com.lucaquaglio.telecomando.core.network.tls
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.X509TrustManager
 
 /**
@@ -12,11 +13,15 @@ import javax.net.ssl.X509TrustManager
  * work. Instead the app records the SHA-256 fingerprint of the certificate it sees while pairing (when the user is
  * looking at the TV's PIN) and from then on accepts only that certificate.
  *
- * @param pinnedSha256 the fingerprint stored at pairing, or null while pairing.
- * @param onCertificateSeen called with the fingerprint of the presented certificate, so pairing can store it.
+ * @param pinnedSha256 the fingerprint stored at pairing, or null while pairing. Without one, the first certificate
+ *   seen is pinned for the life of this trust manager, so a pairing session can't switch certificates halfway.
+ * @param onCertificateSeen called with the fingerprint of each accepted certificate, so pairing can store it. Never
+ *   called for a refused certificate.
  */
-class PinnedTrustManager(private val pinnedSha256: String?, private val onCertificateSeen: (String) -> Unit = {}) :
+class PinnedTrustManager(pinnedSha256: String?, private val onCertificateSeen: (String) -> Unit = {}) :
     X509TrustManager {
+    private val pin = AtomicReference(pinnedSha256?.lowercase())
+
     /** True once this trust manager has refused a certificate that doesn't match the pin. */
     @Volatile
     var rejectedCertificate: Boolean = false
@@ -26,11 +31,12 @@ class PinnedTrustManager(private val pinnedSha256: String?, private val onCertif
         // No expiry check: TVs keep their self-signed certificate for years, and the pin is what we trust.
         val leaf = chain.firstOrNull() ?: throw CertificateException("The TV sent no certificate")
         val fingerprint = sha256(leaf)
-        onCertificateSeen(fingerprint)
-        if (pinnedSha256 != null && !pinnedSha256.equals(fingerprint, ignoreCase = true)) {
+        val expected = pin.updateAndGet { it ?: fingerprint }!!
+        if (expected != fingerprint) {
             rejectedCertificate = true
-            throw CertificateMismatchException(expected = pinnedSha256, actual = fingerprint)
+            throw CertificateMismatchException(expected = expected, actual = fingerprint)
         }
+        onCertificateSeen(fingerprint)
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) =

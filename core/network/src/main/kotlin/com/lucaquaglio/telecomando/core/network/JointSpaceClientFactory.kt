@@ -25,10 +25,13 @@ object JointSpaceClientFactory {
                 sslSocketFactory(sslContext.socketFactory, trustManager)
                 // The TV's certificate names neither its IP nor a hostname; the pin above is what we verify.
                 hostnameVerifier { _, _ -> true }
-                retryOnConnectionFailure(true)
+                // A silent retry could resend a key press the TV already acted on (VolumeUp twice).
+                retryOnConnectionFailure(false)
                 connectionPool(okhttp3.ConnectionPool(2, 5, TimeUnit.MINUTES))
             }
         }
-        return JointSpaceClient(endpoint, engine, credentials, timeouts) { trustManager.rejectedCertificate }
+        return JointSpaceClient(endpoint, engine, credentials, timeouts, ownsEngine = true) {
+            trustManager.rejectedCertificate
+        }
     }
 }

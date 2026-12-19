@@ -1,5 +1,7 @@
 package com.lucaquaglio.telecomando.core.network
 
+import com.lucaquaglio.telecomando.core.network.tls.CertificateMismatchException
+import com.lucaquaglio.telecomando.core.network.tls.PinnedTrustManager
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -7,6 +9,8 @@ import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -55,5 +59,24 @@ class PinnedTrustManagerTest {
         server.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").body("{}").build())
         val result = client(pin = "0".repeat(64)).system()
         assertEquals(TvResult.Failure(TvError.CertificateMismatch), result)
+    }
+
+    @Test
+    fun `a refused certificate is never reported as seen`() = runTest {
+        server.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").body("{}").build())
+        var seen: String? = null
+        client(pin = "0".repeat(64)) { seen = it }.system()
+        assertNull(seen)
+    }
+
+    @Test
+    fun `without a stored pin the first certificate is kept for later handshakes`() {
+        val other = HeldCertificate.Builder().commonName("Impostor").build().certificate
+        val trustManager = PinnedTrustManager(pinnedSha256 = null)
+        trustManager.checkServerTrusted(arrayOf(tvCertificate.certificate), "RSA")
+        assertThrows(CertificateMismatchException::class.java) {
+            trustManager.checkServerTrusted(arrayOf(other), "RSA")
+        }
+        assertTrue(trustManager.rejectedCertificate)
     }
 }
