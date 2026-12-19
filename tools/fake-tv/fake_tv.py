@@ -80,7 +80,9 @@ def digest_ok(header, method, path):
     if password is None:
         return None
     ha1 = hashlib.md5(f"{user}:{REALM}:{password}".encode()).hexdigest()
-    ha2 = hashlib.md5(f"{method}:{params.get('uri', path)}".encode()).hexdigest()
+    if params.get("uri") != path:
+        return None
+    ha2 = hashlib.md5(f"{method}:{path}".encode()).hexdigest()
     if params.get("qop"):
         expected = hashlib.md5(
             f"{ha1}:{params['nonce']}:{params['nc']}:{params['cnonce']}:{params['qop']}:{ha2}".encode()

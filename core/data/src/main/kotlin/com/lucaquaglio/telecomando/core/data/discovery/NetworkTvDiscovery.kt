@@ -9,10 +9,12 @@ import com.lucaquaglio.telecomando.core.model.DiscoveredTv
 import com.lucaquaglio.telecomando.core.model.DiscoverySource
 import com.lucaquaglio.telecomando.core.network.discovery.Ssdp
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.net.Inet4Address
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -35,20 +37,27 @@ class NetworkTvDiscovery @Inject constructor(
     override fun discover(): Flow<List<DiscoveredTv>> = channelFlow {
         val lock = multicastLock()
         val found = ConcurrentHashMap<String, DiscoveredTv>()
+        // Each transport swallows its own failure (no Wi-Fi, permission), so one failing can't stop the others.
         val candidates = merge(
-            *SERVICE_TYPES.map { type -> mdnsHosts(type).map { it to DiscoverySource.Mdns } }.toTypedArray(),
-            Ssdp.search().map { it.host to DiscoverySource.Ssdp },
-        ).catch { /* A transport failing (no Wi-Fi, permission) must not stop the others. */ }
+            *SERVICE_TYPES.map { type -> mdnsHosts(type).map { it to DiscoverySource.Mdns }.catch {} }.toTypedArray(),
+            Ssdp.search().map { it.host to DiscoverySource.Ssdp }.catch {},
+        )
+        val probing = ConcurrentHashMap.newKeySet<String>()
 
-        send(emptyList())
-        candidates.collect { (host, source) ->
-            if (found.containsKey(host)) return@collect
-            launch {
-                val tv = probe.probe(host, source) ?: return@launch
-                if (found.putIfAbsent(host, tv) == null) send(found.values.sortedBy { it.name })
+        try {
+            send(emptyList())
+            candidates.collect { (host, source) ->
+                if (!probing.add(host)) return@collect
+                launch {
+                    val tv = probe.probe(host, source) ?: return@launch
+                    if (found.putIfAbsent(host, tv) == null) send(found.values.sortedBy { it.name })
+                }
             }
+            awaitCancellation()
+        } finally {
+            // Runs on the search timeout, on navigation and on restart alike.
+            lock?.release()
         }
-        awaitClose { lock?.release() }
     }
 
     override suspend fun probe(host: String): DiscoveredTv? = probe.probe(host.trim(), DiscoverySource.Manual)
@@ -68,9 +77,10 @@ class NetworkTvDiscovery @Inject constructor(
             return@callbackFlow
         }
         val resolveExecutor = Executors.newSingleThreadExecutor()
+        val pending = ConcurrentHashMap.newKeySet<Any>()
         val listener = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(service: NsdServiceInfo) {
-                resolve(nsd, service, resolveExecutor) { host -> trySend(host) }
+                resolve(nsd, service, resolveExecutor, pending) { host -> trySend(host) }
             }
 
             override fun onDiscoveryStarted(serviceType: String) = Unit
@@ -88,6 +98,12 @@ class NetworkTvDiscovery @Inject constructor(
         nsd.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, listener)
         awaitClose {
             stopQuietly { nsd.stopServiceDiscovery(listener) }
+            // Callbacks still waiting for a resolution would stay registered after the executor is gone.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                pending.forEach { callback ->
+                    stopQuietly { nsd.unregisterServiceInfoCallback(callback as NsdManager.ServiceInfoCallback) }
+                }
+            }
             resolveExecutor.shutdown()
         }
     }
@@ -97,31 +113,33 @@ class NetworkTvDiscovery @Inject constructor(
         nsd: NsdManager,
         service: NsdServiceInfo,
         executor: java.util.concurrent.Executor,
+        pending: MutableSet<Any>,
         onHost: (String) -> Unit,
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            nsd.registerServiceInfoCallback(
-                service,
-                executor,
-                object : NsdManager.ServiceInfoCallback {
-                    override fun onServiceUpdated(info: NsdServiceInfo) {
-                        info.hostAddresses.firstOrNull()?.hostAddress?.let(onHost)
-                        stopQuietly { nsd.unregisterServiceInfoCallback(this) }
-                    }
+            val callback = object : NsdManager.ServiceInfoCallback {
+                override fun onServiceUpdated(info: NsdServiceInfo) {
+                    // TvEndpoint builds URLs for IPv4 hosts; the TV always has one on a home network.
+                    info.hostAddresses.firstOrNull { it is Inet4Address }?.hostAddress?.let(onHost)
+                    if (pending.remove(this)) stopQuietly { nsd.unregisterServiceInfoCallback(this) }
+                }
 
-                    override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                    pending.remove(this)
+                }
 
-                    override fun onServiceLost() = Unit
+                override fun onServiceLost() = Unit
 
-                    override fun onServiceInfoCallbackUnregistered() = Unit
-                },
-            )
+                override fun onServiceInfoCallbackUnregistered() = Unit
+            }
+            pending.add(callback)
+            nsd.registerServiceInfoCallback(service, executor, callback)
         } else {
             nsd.resolveService(
                 service,
                 object : NsdManager.ResolveListener {
                     override fun onServiceResolved(info: NsdServiceInfo) {
-                        info.host?.hostAddress?.let(onHost)
+                        (info.host as? Inet4Address)?.hostAddress?.let(onHost)
                     }
 
                     override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) = Unit
@@ -140,7 +158,10 @@ class NetworkTvDiscovery @Inject constructor(
     }
 
     private companion object {
-        /** Philips JointSPACE and Android TV remote services; the WI-04 spike confirms which the 65OLED803 uses. */
-        val SERVICE_TYPES = listOf("_philipstv_s_rpc._tcp.", "_philipstv_rpc._tcp.", "_androidtvremote2._tcp.")
+        /**
+         * The WI-04 spike on a 65OLED803 saw `_philipstv_s_rpc` and `_androidtvremote2` answer within 10 ms;
+         * `_philipstv_rpc` (older, HTTP-only sets) did not answer but costs nothing to ask.
+         */
+        val SERVICE_TYPES = listOf("_philipstv_s_rpc._tcp.", "_androidtvremote2._tcp.", "_philipstv_rpc._tcp.")
     }
 }

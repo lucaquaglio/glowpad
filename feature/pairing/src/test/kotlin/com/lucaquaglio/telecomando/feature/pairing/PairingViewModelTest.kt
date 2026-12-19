@@ -82,13 +82,27 @@ class PairingViewModelTest {
         assertEquals(ManualError.NotFound("192.168.1.99"), vm.uiState.value.manualError)
     }
 
+    @Test
+    fun `a second submit while probing is ignored`() = runTest(dispatcher) {
+        val vm = PairingViewModel(discovery)
+        vm.onManualAddressChange("192.168.1.99")
+        vm.addManual()
+        vm.addManual()
+        advanceUntilIdle()
+        assertEquals(1, discovery.probes)
+    }
+
     private class FakeDiscovery : TvDiscovery {
         val results = MutableSharedFlow<List<DiscoveredTv>>()
         var probeResult: DiscoveredTv? = null
+        var probes = 0
 
         override fun discover(): Flow<List<DiscoveredTv>> = results
 
-        override suspend fun probe(host: String): DiscoveredTv? = probeResult
+        override suspend fun probe(host: String): DiscoveredTv? {
+            probes++
+            return probeResult
+        }
     }
 
     private companion object {

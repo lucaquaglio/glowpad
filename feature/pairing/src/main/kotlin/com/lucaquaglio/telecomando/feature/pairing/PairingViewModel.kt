@@ -56,6 +56,8 @@ class PairingViewModel @Inject constructor(private val discovery: TvDiscovery) :
     fun onManualAddressChange(value: String) = state.update { it.copy(manualAddress = value, manualError = null) }
 
     fun addManual() {
+        // The keyboard's Done key stays active while a probe runs; one probe at a time keeps results in order.
+        if (state.value.probing) return
         val host = state.value.manualAddress.trim()
         if (!IPV4.matches(host)) {
             state.update { it.copy(manualError = ManualError.Invalid) }

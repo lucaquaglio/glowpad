@@ -24,6 +24,8 @@ class TvProbe @Inject constructor() {
         )
         return client.use { tv ->
             when (val result = tv.system()) {
+                // Any JSON decodes into JointSpaceSystem; only an API version proves it's JointSPACE.
+                is TvResult.Success if result.value.apiVersion == null -> null
                 is TvResult.Success -> DiscoveredTv(
                     host = host,
                     name = displayName(result.value.name, host),
