@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="remote_tab">Remote</string>
     <string name="remote_status_connecting">Connecting…</string>
     <string name="remote_status_connected">Connected</string>
     <string name="remote_status_standby">Standby</string>

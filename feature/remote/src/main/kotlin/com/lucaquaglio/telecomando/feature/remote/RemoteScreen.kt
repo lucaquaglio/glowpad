@@ -2,16 +2,20 @@ package com.lucaquaglio.telecomando.feature.remote
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,8 +58,19 @@ import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 
+/**
+ * The remote, and the frame the other tabs share with it: when set, [otherTab] replaces the keys below the header and
+ * the mini TV. It is told whether the TV can take commands.
+ */
 @Composable
-fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewModel()) {
+fun RemoteScreen(
+    onPairAgain: () -> Unit,
+    glow: AmbilightGlow,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    otherTab: (@Composable (enabled: Boolean) -> Unit)? = null,
+    viewModel: RemoteViewModel = hiltViewModel(),
+) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
@@ -78,6 +94,10 @@ fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewM
         onPairAgain = onPairAgain,
         hasNetworkPermission = network.granted,
         onRequestPermission = network.request,
+        glow = glow,
+        accent = accent,
+        otherTab = otherTab,
+        modifier = modifier,
     )
 }
 
@@ -95,6 +115,9 @@ fun RemoteContent(
     switchingPower: Boolean = false,
     hasNetworkPermission: Boolean = true,
     onRequestPermission: () -> Unit = {},
+    glow: AmbilightGlow = AmbilightGlow.None,
+    accent: Color = TelecomandoColors.GlowOrange,
+    otherTab: (@Composable (enabled: Boolean) -> Unit)? = null,
 ) {
     val awake = connection is ConnectionState.Connected
     val haptics = LocalHapticFeedback.current
@@ -103,11 +126,14 @@ fun RemoteContent(
         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
         onKey(key)
     }
+    // The remote and the other tabs each start at the top instead of sharing one scroll position.
+    val scroll = rememberSaveable(otherTab == null, saver = ScrollState.Saver) { ScrollState(0) }
     Column(
         modifier = modifier
             .fillMaxSize()
-            .systemBarsPadding()
-            .verticalScroll(rememberScrollState())
+            // The tab bar below takes care of the bottom edge.
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .verticalScroll(scroll)
             .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -130,7 +156,7 @@ fun RemoteContent(
         ) {
             TvPreview(
                 isOn = awake,
-                glow = if (awake) AmbilightGlow.followVideo(brightness = 0.7f) else AmbilightGlow.None,
+                glow = if (awake) glow else AmbilightGlow.None,
             )
             FeedbackLine(feedback)
         }
@@ -158,11 +184,15 @@ fun RemoteContent(
                         onAction = onPairAgain,
                     )
                 }
-                NavigationKeys(enabled = awake, onKey = press)
-                VolumeAndChannelKeys(live, enabled = awake, onKey = press)
-                AppShortcuts(enabled = awake) { app ->
-                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    onApp(app)
+                if (otherTab != null) {
+                    otherTab(awake)
+                } else {
+                    NavigationKeys(enabled = awake, accent = accent, onKey = press)
+                    VolumeAndChannelKeys(live, enabled = awake, onKey = press)
+                    AppShortcuts(enabled = awake) { app ->
+                        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        onApp(app)
+                    }
                 }
             }
         }
@@ -177,7 +207,7 @@ private fun Prompt(body: String, action: String, onAction: () -> Unit) {
 }
 
 @Composable
-private fun NavigationKeys(enabled: Boolean, onKey: (TvKey) -> Unit) {
+private fun NavigationKeys(enabled: Boolean, accent: Color, onKey: (TvKey) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val keys = listOf(
@@ -201,6 +231,7 @@ private fun NavigationKeys(enabled: Boolean, onKey: (TvKey) -> Unit) {
             onLeft = { onKey(TvKey.Left) },
             onRight = { onKey(TvKey.Right) },
             onOk = { onKey(TvKey.Ok) },
+            okColor = accent,
             enabled = enabled,
             labels = DPadLabels(
                 up = stringResource(R.string.remote_key_up),
