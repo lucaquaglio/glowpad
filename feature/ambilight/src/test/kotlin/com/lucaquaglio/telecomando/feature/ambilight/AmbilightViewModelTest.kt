@@ -29,6 +29,7 @@ class AmbilightViewModelTest {
         var mode: AmbilightMode? = AmbilightMode.FollowVideo
         var brightness: Int? = 5
         var accepts = true
+        var brightnessReadMillis = 50L
         val brightnesses = mutableListOf<Int>()
 
         override suspend fun mode() = mode.also { delay(50) }
@@ -39,7 +40,7 @@ class AmbilightViewModelTest {
             return accepts
         }
 
-        override suspend fun brightness() = brightness.also { delay(50) }
+        override suspend fun brightness() = brightness.also { delay(brightnessReadMillis) }
 
         override suspend fun setBrightness(value: Int): Boolean {
             delay(200)
@@ -95,6 +96,19 @@ class AmbilightViewModelTest {
         tv.accepts = true
         viewModel.setMode(AmbilightMode.Off)
         advanceTimeBy(300)
+        assertEquals(AmbilightState(AmbilightMode.Off, 5), viewModel.state.value)
+    }
+
+    @Test
+    fun `an older refusal doesn't hide that a newer change worked`() = runTest(dispatcher) {
+        open()
+        tv.accepts = false
+        tv.brightnessReadMillis = 1_000
+        viewModel.stepBrightness(1)
+        advanceTimeBy(210)
+        tv.accepts = true
+        viewModel.setMode(AmbilightMode.Off)
+        advanceTimeBy(1_500)
         assertEquals(AmbilightState(AmbilightMode.Off, 5), viewModel.state.value)
     }
 
