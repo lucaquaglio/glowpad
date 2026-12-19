@@ -20,6 +20,7 @@ Versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml); share
 | `feature:ambilight` | Ambilight modes, colors and brightness |
 | `feature:sources` | Inputs and apps |
 | `feature:tiles` | Quick Settings tiles: power and mute |
+| `core:testing` | Screenshots in both languages, with accessibility checks |
 | `feature:widget` | Home screen widget: power, volume and Ambilight |
 
 ## Build and run

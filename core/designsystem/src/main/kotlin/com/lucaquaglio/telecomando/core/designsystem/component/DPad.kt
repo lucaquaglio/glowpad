@@ -62,11 +62,12 @@ fun DPad(
             onClick = onOk,
             enabled = enabled,
             shape = CircleShape,
-            containerColor = if (enabled) okColor else TelecomandoColors.Disabled,
+            containerColor = if (enabled) okColor else TelecomandoColors.SurfacePressed,
             borderColor = Color.Transparent,
             modifier = Modifier.align(Alignment.Center).size(84.dp),
         ) {
-            Text(labels.ok, style = MaterialTheme.typography.labelLarge.copy(color = TelecomandoColors.Ink))
+            val color = if (enabled) TelecomandoColors.Ink else TelecomandoColors.TextMuted
+            Text(labels.ok, style = MaterialTheme.typography.labelLarge.copy(color = color))
         }
     }
 }

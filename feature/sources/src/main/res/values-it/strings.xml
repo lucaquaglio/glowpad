@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sources_tab">Sorgenti</string>
+    <string name="sources_inputs">Ingressi</string>
+    <string name="sources_tv">TV</string>
+    <string name="sources_tv_hint">Canali</string>
+    <string name="sources_usb_hint">Media</string>
+    <string name="sources_apps">App</string>
+    <string name="sources_list">Mostra l\'elenco sulla TV</string>
+    <string name="sources_failed">La TV non ha accettato il comando</string>
+</resources>

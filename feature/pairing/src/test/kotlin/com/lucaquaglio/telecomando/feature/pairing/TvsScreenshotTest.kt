@@ -1,9 +1,7 @@
 package com.lucaquaglio.telecomando.feature.pairing
 
-import androidx.compose.material3.Surface
-import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
-import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
 import com.lucaquaglio.telecomando.core.model.PairedTv
+import com.lucaquaglio.telecomando.core.testing.snapScreen
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,12 +17,8 @@ class TvsScreenshotTest {
         PairedTv("192.168.1.31", "Philips 43PUS6503", "dev", "key2", "cd".repeat(32)),
     )
 
-    private fun snap(name: String, state: TvsState) = captureStill("src/test/screenshots/$name.png") {
-        TelecomandoTheme {
-            Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
-                TvsContent(state, TvsActions({}, { _, _ -> }, {}, {}, {}))
-            }
-        }
+    private fun snap(name: String, state: TvsState) = snapScreen(name) {
+        TvsContent(state, TvsActions({}, { _, _ -> }, {}, {}, {}))
     }
 
     @Test

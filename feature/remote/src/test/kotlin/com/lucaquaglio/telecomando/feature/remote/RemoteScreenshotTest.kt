@@ -1,19 +1,16 @@
 package com.lucaquaglio.telecomando.feature.remote
 
-import androidx.compose.material3.Surface
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.data.remote.NowPlaying
 import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
-import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
-import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
 import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.audio.TvVolume
 import com.lucaquaglio.telecomando.core.network.channel.TvChannel
 import com.lucaquaglio.telecomando.core.network.input.TvKey
+import com.lucaquaglio.telecomando.core.testing.snapScreen
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,24 +32,20 @@ class RemoteScreenshotTest {
         live: LiveValues = LiveValues(),
         allowed: Boolean = true,
         switchingPower: Boolean = false,
-    ) = captureRoboImage("src/test/screenshots/$name.png") {
-        TelecomandoTheme {
-            Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
-                RemoteContent(
-                    connection = state,
-                    feedback = feedback,
-                    live = live,
-                    nowPlaying = live.channel?.let(NowPlaying::Channel),
-                    onKey = {},
-                    onApp = {},
-                    onPower = {},
-                    switchingPower = switchingPower,
-                    onPairAgain = {},
-                    hasNetworkPermission = allowed,
-                    glow = AmbilightGlow.followVideo(brightness = 0.7f),
-                )
-            }
-        }
+    ) = snapScreen(name) {
+        RemoteContent(
+            connection = state,
+            feedback = feedback,
+            live = live,
+            nowPlaying = live.channel?.let(NowPlaying::Channel),
+            onKey = {},
+            onApp = {},
+            onPower = {},
+            switchingPower = switchingPower,
+            onPairAgain = {},
+            hasNetworkPermission = allowed,
+            glow = AmbilightGlow.followVideo(brightness = 0.7f),
+        )
     }
 
     @Test

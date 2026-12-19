@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Telecomando TV</string>
+    <string name="widget_description">Accensione, volume e Ambilight della tua TV Philips</string>
+    <string name="widget_power">Accendi o spegni la TV</string>
+    <string name="widget_volume_down">Abbassa volume</string>
+    <string name="widget_volume_up">Alza volume</string>
+    <string name="widget_ambilight">Accendi o spegni Ambilight</string>
+    <string name="widget_no_tv">Nessuna TV: tocca per aggiungerla</string>
+    <string name="widget_sending">Invio…</string>
+    <string name="widget_tv_on">TV accesa</string>
+    <string name="widget_tv_off">TV spenta</string>
+    <string name="widget_volume">Volume %1$d</string>
+    <string name="widget_muted">Muto</string>
+    <string name="widget_sent">Inviato</string>
+    <string name="widget_ambilight_on">Ambilight acceso</string>
+    <string name="widget_ambilight_off">Ambilight spento</string>
+    <string name="widget_not_connected">La TV non risponde</string>
+    <string name="widget_failed">La TV non ha eseguito</string>
+</resources>

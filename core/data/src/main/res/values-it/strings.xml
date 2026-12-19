@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="background_channel">Collegamento alla TV</string>
+    <string name="background_title">Collegato alla TV</string>
+</resources>

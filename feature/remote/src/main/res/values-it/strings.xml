@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remote_tab">Telecomando</string>
+    <string name="remote_tvs">Le tue TV</string>
+    <string name="remote_now_home">Schermata Home</string>
+    <string name="remote_status_connecting">Collegamento…</string>
+    <string name="remote_status_connected">Collegata</string>
+    <string name="remote_status_standby">Standby</string>
+    <string name="remote_status_offline">Non raggiungibile · riprovo</string>
+    <string name="remote_status_unauthorized">Abbinamento rimosso dalla TV</string>
+    <string name="remote_status_certificate">Identità della TV cambiata</string>
+    <string name="remote_status_description">%1$s, %2$s</string>
+    <string name="remote_repair_body">La TV non accetta più questo telefono. Riabbinala per continuare a usare il telecomando.</string>
+    <string name="remote_certificate_body">La TV a questo indirizzo mostra un\'identità diversa da quella abbinata. Succede dopo un ripristino di fabbrica, o se un altro dispositivo ha preso il suo indirizzo. Riabbinala solo se la riconosci e ti fidi.</string>
+    <string name="remote_offline_body">Controlla che la TV sia accesa e sulla stessa rete Wi‑Fi. Se il suo indirizzo è cambiato, cercala di nuovo.</string>
+    <string name="remote_find_again">Cerca di nuovo la TV</string>
+    <string name="remote_permission_body">L\'app non raggiunge la TV perché Android blocca l\'accesso alla rete locale. Consentilo per usare il telecomando.</string>
+    <string name="remote_permission_allow">Consenti</string>
+    <string name="remote_repair">Riabbina</string>
+    <string name="remote_feedback_sent">Inviato: %1$s</string>
+    <string name="remote_feedback_failed">%1$s non è arrivato alla TV</string>
+    <string name="remote_feedback_not_installed">%1$s non è installata sulla TV</string>
+    <string name="remote_key_back">Indietro</string>
+    <string name="remote_key_home">Home</string>
+    <string name="remote_key_menu">Menu</string>
+    <string name="remote_key_up">Su</string>
+    <string name="remote_key_down">Giù</string>
+    <string name="remote_key_left">Sinistra</string>
+    <string name="remote_key_right">Destra</string>
+    <string name="remote_key_ok">OK</string>
+    <string name="remote_key_volume_up">Alza volume</string>
+    <string name="remote_key_volume_down">Abbassa volume</string>
+    <string name="remote_key_mute">Muto</string>
+    <string name="remote_key_channel_up">Canale successivo</string>
+    <string name="remote_key_channel_down">Canale precedente</string>
+    <string name="remote_unmute">Riattiva audio</string>
+    <string name="remote_volume">Vol</string>
+    <string name="remote_volume_value">Vol %1$d</string>
+    <string name="remote_volume_muted">Muto</string>
+    <string name="remote_channel">Can</string>
+    <string name="remote_channel_value">Can %1$s</string>
+    <string name="remote_key_source">Sorgente</string>
+    <string name="remote_key_standby">Accensione</string>
+    <string name="remote_power_off">Spegni la TV</string>
+    <string name="remote_power_on">Accendi la TV</string>
+</resources>
