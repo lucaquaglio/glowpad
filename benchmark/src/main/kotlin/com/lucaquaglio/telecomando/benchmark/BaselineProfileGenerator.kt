@@ -2,6 +2,7 @@ package com.lucaquaglio.telecomando.benchmark
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,6 +12,9 @@ import org.junit.runner.RunWith
 class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
+
+    @Before
+    fun startUnpaired() = forgetEverything()
 
     @Test
     fun startup() = rule.collect(APP, includeInStartupProfile = true) { openRemote() }
