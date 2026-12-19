@@ -41,4 +41,6 @@
     <string name="remote_channel_value">Ch %1$s</string>
     <string name="remote_key_source">Source</string>
     <string name="remote_key_standby">Power</string>
+    <string name="remote_power_off">Turn the TV off</string>
+    <string name="remote_power_on">Turn the TV on</string>
 </resources>

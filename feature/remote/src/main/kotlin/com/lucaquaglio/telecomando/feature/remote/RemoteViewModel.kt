@@ -14,13 +14,17 @@ import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the last tap did; [id] grows with each tap, so two equal outcomes still count as new. */
 sealed interface RemoteFeedback {
@@ -53,18 +57,48 @@ class RemoteViewModel internal constructor(
     /** One event per failed tap, consumed once: a rotation doesn't buzz again and quick failures aren't merged. */
     private val _failures = Channel<Unit>(Channel.BUFFERED)
     val failures: Flow<Unit> = _failures.receiveAsFlow()
+
+    /** True from a tap on power until the TV reports its new state, which takes it up to 7 seconds. */
+    private val _switchingPower = MutableStateFlow(false)
+    val switchingPower: StateFlow<Boolean> = _switchingPower.asStateFlow()
+
     private var presses = 0L
     private var pending = 0
 
     fun press(key: TvKey) {
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { send(key) }
+    }
+
+    /** True if the TV took the key. */
+    private suspend fun send(key: TvKey): Boolean {
         val id = ++presses
         pending++
+        val sent = keys.press(key) is TvResult.Success
+        pending--
+        _feedback.value = KeyFeedback(key, sent, id)
+        if (!sent) _failures.send(Unit)
+        if (sent && key in changesLiveValues) refreshLive()
+        return sent
+    }
+
+    /**
+     * Off, or on from standby. Both are the same toggle key, so taps are ignored until the TV reports the change:
+     * a second one would undo the first.
+     */
+    fun togglePower() {
+        val wasOn = when (connection.value) {
+            is ConnectionState.Connected -> true
+            is ConnectionState.Standby -> false
+            else -> return
+        }
+        if (!_switchingPower.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
-            val sent = keys.press(key) is TvResult.Success
-            pending--
-            _feedback.value = KeyFeedback(key, sent, id)
-            if (!sent) _failures.send(Unit)
-            if (sent && key in changesLiveValues) refreshLive()
+            if (send(TvKey.Standby)) {
+                withTimeoutOrNull(POWER_TIMEOUT) {
+                    connection.first { if (wasOn) it is ConnectionState.Standby else it is ConnectionState.Connected }
+                }
+            }
+            _switchingPower.value = false
         }
     }
 
@@ -85,8 +119,9 @@ class RemoteViewModel internal constructor(
         }
     }
 
-    private companion object {
-        val changesLiveValues =
+    internal companion object {
+        val POWER_TIMEOUT = 10.seconds
+        private val changesLiveValues =
             setOf(TvKey.VolumeUp, TvKey.VolumeDown, TvKey.Mute, TvKey.ChannelUp, TvKey.ChannelDown)
     }
 }
