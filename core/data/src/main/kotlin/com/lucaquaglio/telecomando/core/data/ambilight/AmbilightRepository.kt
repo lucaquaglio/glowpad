@@ -48,8 +48,7 @@ class ConnectionAmbilightRepository internal constructor(
 
     override suspend fun mode(): AmbilightMode? = client()?.mode()
 
-    override suspend fun setMode(mode: AmbilightMode): Boolean = commands.inOrder {
-        val tv = client() ?: return@inOrder false
+    override suspend fun setMode(mode: AmbilightMode): Boolean = commands.inOrder(client, false) { tv ->
         val wanted = mode.toConfiguration()
         when {
             wanted != null -> tv.show(wanted)
@@ -73,8 +72,7 @@ class ConnectionAmbilightRepository internal constructor(
         return tv.brightnessNode()?.let { tv.sliderValue(it).getOrNull() }
     }
 
-    override suspend fun setBrightness(value: Int): Boolean = commands.inOrder {
-        val tv = client() ?: return@inOrder false
+    override suspend fun setBrightness(value: Int): Boolean = commands.inOrder(client, false) { tv ->
         val node = tv.brightnessNode() ?: return@inOrder false
         tv.setSliderValue(node, value.coerceIn(AmbilightRepository.BRIGHTNESS)) is TvResult.Success
     }

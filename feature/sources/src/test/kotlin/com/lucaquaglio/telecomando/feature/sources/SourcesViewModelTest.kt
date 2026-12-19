@@ -77,6 +77,15 @@ class SourcesViewModelTest {
     }
 
     @Test
+    fun `an app listed first without a name shows with the name it has later`() = runTest(dispatcher) {
+        backgroundScope.launch { viewModel.state.collect {} }
+        val intent = TvIntent(TvComponent("com.netflix.ninja", "Main"), "empty")
+        apps.all.value = listOf(TvApp("", intent), TvApp("Netflix", intent))
+        runCurrent()
+        assertEquals(listOf(SourceApp("com.netflix.ninja", "Netflix")), viewModel.state.value.apps)
+    }
+
+    @Test
     fun `each app shows once, without the inputs, and the one in front is active`() = runTest(dispatcher) {
         backgroundScope.launch { viewModel.state.collect {} }
         apps.all.value = listOf(

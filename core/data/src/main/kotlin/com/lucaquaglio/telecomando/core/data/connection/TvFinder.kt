@@ -22,8 +22,8 @@ fun interface TvFinder {
 
 /**
  * A TV gets a new address when the router hands out another one, or when it goes from Wi-Fi to cable. It is the same
- * TV only if it shows the certificate pinned at pairing and accepts this phone's credentials; the client checks the
- * certificate first, so the credentials are never offered to another device.
+ * TV only if it shows the certificate pinned at pairing and accepts this phone's credentials, not if it answers
+ * without asking for them. The client checks the certificate first, so they are never offered to another device.
  */
 internal class NetworkTvFinder @Inject constructor(
     private val discovery: TvDiscovery,
@@ -38,7 +38,7 @@ internal class NetworkTvFinder @Inject constructor(
                 .firstOrNull { tv.answersAt(it) }
         } ?: return
         try {
-            tvs.move(tv, host)
+            tvs.move(tv.id, host)
         } catch (e: IOException) {
             Log.w(TAG, "The TV's new address can't be saved", e)
         } catch (e: GeneralSecurityException) {
@@ -47,7 +47,7 @@ internal class NetworkTvFinder @Inject constructor(
     }
 
     private suspend fun PairedTv.answersAt(host: String): Boolean =
-        clients.create(copy(host = host)).use { it.powerState() is TvResult.Success }
+        clients.create(copy(host = host)).use { it.powerState() is TvResult.Success && it.authenticated }
 
     private companion object {
         const val TAG = "TvFinder"

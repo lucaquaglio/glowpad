@@ -8,6 +8,7 @@ import com.lucaquaglio.telecomando.core.model.DiscoveredTv
 import com.lucaquaglio.telecomando.core.model.DiscoverySource
 import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
+import com.lucaquaglio.telecomando.core.network.TvCredentials
 import com.lucaquaglio.telecomando.core.network.TvEndpoint
 import com.lucaquaglio.telecomando.core.network.tls.CertificateMismatchException
 import io.ktor.client.engine.mock.MockEngine
@@ -30,7 +31,7 @@ class TvFinderTest {
     private val asked = mutableListOf<String>()
     private val moves = mutableListOf<String>()
 
-    private fun TestScope.finder(hosts: List<String>, sameTv: String?) = NetworkTvFinder(
+    private fun TestScope.finder(hosts: List<String>, sameTv: String?, open: String? = null) = NetworkTvFinder(
         discovery = object : TvDiscovery {
             /** Like the real search: a growing list, and no end. */
             override fun discover(): Flow<List<DiscoveredTv>> = flow {
@@ -49,27 +50,31 @@ class TvFinderTest {
                     dispatcher = StandardTestDispatcher(testScheduler)
                     addHandler {
                         asked += candidate.host
-                        if (candidate.host != sameTv) {
+                        if (candidate.host != sameTv && candidate.host != open) {
                             throw CertificateMismatchException("ab".repeat(32), "cd".repeat(32))
+                        }
+                        if (candidate.host == sameTv && HttpHeaders.Authorization !in it.headers) {
+                            val challenge = headersOf(HttpHeaders.WWWAuthenticate, """Digest realm="X", nonce="n"""")
+                            return@addHandler respond("", HttpStatusCode.Unauthorized, challenge)
                         }
                         val json = headersOf(HttpHeaders.ContentType, "application/json")
                         respond("""{"powerstate":"On"}""", HttpStatusCode.OK, json)
                     }
                 },
-                credentials = { null },
+                credentials = { TvCredentials(candidate.deviceId, candidate.authKey) },
             )
         },
         tvs = object : PairedTvs {
             override val all = flowOf(listOf(tv))
 
-            override suspend fun select(host: String) = Unit
+            override suspend fun select(id: String) = Unit
 
-            override suspend fun rename(host: String, name: String) = Unit
+            override suspend fun rename(id: String, name: String) = Unit
 
-            override suspend fun forget(host: String) = Unit
+            override suspend fun forget(id: String) = Unit
 
-            override suspend fun move(tv: PairedTv, host: String) {
-                moves += host
+            override suspend fun move(id: String, host: String) {
+                moves += "$id $host"
             }
         },
     )
@@ -77,8 +82,14 @@ class TvFinderTest {
     @Test
     fun `the TV is found at its new address by its certificate`() = runTest {
         finder(listOf("192.168.1.31", "192.168.1.50", "192.168.1.60"), sameTv = "192.168.1.50").find(tv)
-        assertEquals(listOf("192.168.1.50"), moves)
-        assertEquals(listOf("192.168.1.31", "192.168.1.50"), asked)
+        assertEquals(listOf("${tv.id} 192.168.1.50"), moves)
+        assertEquals(listOf("192.168.1.31", "192.168.1.50"), asked.distinct())
+    }
+
+    @Test
+    fun `a device that answers without checking the credentials isn't taken for it`() = runTest {
+        finder(listOf("192.168.1.31", "192.168.1.50"), sameTv = "192.168.1.50", open = "192.168.1.31").find(tv)
+        assertEquals(listOf("${tv.id} 192.168.1.50"), moves)
     }
 
     @Test

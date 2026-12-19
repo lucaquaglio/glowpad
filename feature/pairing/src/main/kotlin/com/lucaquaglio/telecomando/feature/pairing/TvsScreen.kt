@@ -69,7 +69,7 @@ fun TvsScreen(
 
 @Composable
 internal fun TvsContent(state: TvsState, actions: TvsActions, modifier: Modifier = Modifier) {
-    // By address, so that an open dialog survives a rotation.
+    // By id: an open dialog survives a rotation, and stays with its TV if that one is found at another address.
     var renaming by rememberSaveable { mutableStateOf<String?>(null) }
     var forgetting by rememberSaveable { mutableStateOf<String?>(null) }
     Column(
@@ -97,19 +97,19 @@ internal fun TvsContent(state: TvsState, actions: TvsActions, modifier: Modifier
             state.tvs.forEach { tv ->
                 TvCard(
                     tv = tv,
-                    current = tv.host == state.currentHost,
+                    current = tv.id == state.currentId,
                     actions = actions,
-                    onRename = { renaming = tv.host },
-                    onForget = { forgetting = tv.host },
+                    onRename = { renaming = tv.id },
+                    onForget = { forgetting = tv.id },
                 )
             }
         }
         PrimaryButton(stringResource(R.string.tvs_add), actions.onAdd)
     }
-    state.tvs.find { it.host == renaming }?.let { tv ->
+    state.tvs.find { it.id == renaming }?.let { tv ->
         RenameDialog(tv, onRename = { actions.onRename(tv, it) }, onClose = { renaming = null })
     }
-    state.tvs.find { it.host == forgetting }?.let { tv ->
+    state.tvs.find { it.id == forgetting }?.let { tv ->
         ForgetDialog(tv, onForget = { actions.onForget(tv) }, onClose = { forgetting = null })
     }
 }

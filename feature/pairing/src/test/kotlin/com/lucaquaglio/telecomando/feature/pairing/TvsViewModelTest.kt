@@ -31,13 +31,13 @@ class TvsViewModelTest {
             calls += call
         }
 
-        override suspend fun select(host: String) = record("select $host")
+        override suspend fun select(id: String) = record("select $id")
 
-        override suspend fun rename(host: String, name: String) = record("rename $host $name")
+        override suspend fun rename(id: String, name: String) = record("rename $id $name")
 
-        override suspend fun forget(host: String) = record("forget $host")
+        override suspend fun forget(id: String) = record("forget $id")
 
-        override suspend fun move(tv: PairedTv, host: String) = record("move $host")
+        override suspend fun move(id: String, host: String) = record("move $host")
     }
     private val viewModel by lazy { TvsViewModel(store, current) }
 
@@ -52,7 +52,7 @@ class TvsViewModelTest {
         viewModel.rename(tv, "  Salotto ")
         viewModel.rename(tv, "   ")
         runCurrent()
-        assertEquals(listOf("rename 192.168.1.20 Salotto"), calls)
+        assertEquals(listOf("rename ${tv.id} Salotto"), calls)
     }
 
     @Test
@@ -61,11 +61,11 @@ class TvsViewModelTest {
         diskFull = true
         viewModel.forget(tv)
         runCurrent()
-        assertEquals(TvsState(listOf(tv), tv.host, failed = true), viewModel.state.value)
+        assertEquals(TvsState(listOf(tv), tv.id, failed = true), viewModel.state.value)
         diskFull = false
         viewModel.select(tv)
         runCurrent()
-        assertEquals(TvsState(listOf(tv), tv.host), viewModel.state.value)
-        assertEquals(listOf("select 192.168.1.20"), calls)
+        assertEquals(TvsState(listOf(tv), tv.id), viewModel.state.value)
+        assertEquals(listOf("select ${tv.id}"), calls)
     }
 }

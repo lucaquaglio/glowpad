@@ -21,13 +21,20 @@ fun interface KeySender {
 @Singleton
 class ConnectionKeySender internal constructor(
     private val commands: CommandQueue,
+    /** The TV leaves an HDMI input for a channel. */
+    private val onChannelKey: () -> Unit = {},
     private val client: () -> JointSpaceClient?,
 ) : KeySender {
     @Inject
-    internal constructor(commands: CommandQueue, connection: TvConnection) : this(commands, connection::client)
+    internal constructor(commands: CommandQueue, inputs: ConnectionInputSelector, connection: TvConnection) :
+        this(commands, inputs::leaveHdmi, connection::client)
 
-    override suspend fun press(key: TvKey): TvResult<Unit> = commands.inOrder {
-        val current = client() ?: return@inOrder TvResult.Failure(TvError.Offline)
-        current.press(key)
+    override suspend fun press(key: TvKey): TvResult<Unit> =
+        commands.inOrder(client, TvResult.Failure(TvError.Offline)) { tv ->
+            tv.press(key).also { if (it is TvResult.Success && key in channelKeys) onChannelKey() }
+        }
+
+    private companion object {
+        val channelKeys = setOf(TvKey.ChannelUp, TvKey.ChannelDown)
     }
 }

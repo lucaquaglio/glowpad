@@ -78,7 +78,7 @@ class ConnectionAppLauncher internal constructor(
     private val access = Mutex()
 
     override val all: Flow<List<TvApp>> = connection
-        .map { (it as? ConnectionState.Connected)?.tv }
+        .map { (it as? ConnectionState.Connected)?.tv?.id }
         .distinctUntilChanged()
         .flatMapLatest { tv -> if (tv != null) loaded() else flowOf(emptyList()) }
         .distinctUntilChanged()
@@ -101,8 +101,9 @@ class ConnectionAppLauncher internal constructor(
 
     override suspend fun launch(app: AppShortcut): AppLaunch = open(app.packageName)
 
-    override suspend fun open(packageName: String): AppLaunch =
-        commands.inOrder { access.withLock { client()?.let { open(it, packageName) } ?: AppLaunch.Failed } }
+    override suspend fun open(packageName: String): AppLaunch = commands.inOrder(client, AppLaunch.Failed) { tv ->
+        access.withLock { if (client() === tv) open(tv, packageName) else AppLaunch.Failed }
+    }
 
     private suspend fun open(tv: JointSpaceClient, packageName: String): AppLaunch {
         // Not in the kept list: ask again, it may have been installed since.

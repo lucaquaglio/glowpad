@@ -5,6 +5,7 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicInteger
@@ -78,6 +79,9 @@ internal object Digest {
 
 internal class DigestAuthConfig {
     var credentials: () -> TvCredentials? = { null }
+
+    /** The TV accepted a request signed with [credentials]. */
+    var onAccepted: () -> Unit = {}
     var cnonce: () -> String = {
         ByteArray(8).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
     }
@@ -102,7 +106,10 @@ internal val DigestAuth = createClientPlugin("JointSpaceDigestAuth", ::DigestAut
                 Digest.authorization(credentials, known.challenge, method, uri, known.next(), config.cnonce())
         }
         val call = proceed(request)
-        if (call.response.status != HttpStatusCode.Unauthorized) return@on call
+        if (call.response.status != HttpStatusCode.Unauthorized) {
+            if (known != null && call.response.status.isSuccess()) config.onAccepted()
+            return@on call
+        }
 
         val fresh = call.response.headers[HttpHeaders.WWWAuthenticate]?.let(DigestChallenge::parse)
         // No challenge, or the same nonce rejected our answer: the credentials themselves are wrong.
@@ -115,7 +122,7 @@ internal val DigestAuth = createClientPlugin("JointSpaceDigestAuth", ::DigestAut
         }!!
         request.headers[HttpHeaders.Authorization] =
             Digest.authorization(credentials, state.challenge, method, uri, state.next(), config.cnonce())
-        proceed(request)
+        proceed(request).also { if (it.response.status.isSuccess()) config.onAccepted() }
     }
 }
 
