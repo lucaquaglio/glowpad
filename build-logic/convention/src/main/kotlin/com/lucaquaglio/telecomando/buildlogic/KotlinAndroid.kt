@@ -37,6 +37,11 @@ internal fun Project.configureKotlinAndroid(commonExtension: CommonExtension) {
         systemProperty("robolectric.dependency.repo.id", "central")
         // Modules get their first tests in later work items.
         failOnNoDiscoveredTests.set(false)
+        // On CI, log each finished test: the timestamped job log then shows which tests are slow.
+        if (providers.environmentVariable("CI").isPresent) {
+            testLogging.events("passed", "skipped", "failed")
+            testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
     }
     configureKotlin()
 }
