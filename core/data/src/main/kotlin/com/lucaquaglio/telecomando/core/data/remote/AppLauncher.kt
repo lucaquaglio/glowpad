@@ -50,8 +50,7 @@ interface TvApps {
 
 /**
  * Opens apps with the intents the TV itself lists, because their class names differ between app versions. The list
- * is slow to get, so it is kept while the connection's client is the same, and read again when someone starts
- * looking at it after [MAX_AGE].
+ * is slow to get, so it is kept while the connection's client is the same, for [MAX_AGE] at most.
  */
 @Singleton
 class ConnectionAppLauncher internal constructor(
@@ -74,7 +73,9 @@ class ConnectionAppLauncher internal constructor(
     )
 
     private val known = MutableStateFlow<Known?>(null)
-    private val refreshing = Mutex()
+
+    /** Held while the list is read or an app is opened, so they don't undo each other's [known]. */
+    private val access = Mutex()
 
     override val all: Flow<List<TvApp>> = connection
         .map { it is ConnectionState.Connected }
@@ -83,34 +84,35 @@ class ConnectionAppLauncher internal constructor(
         .distinctUntilChanged()
 
     private fun loaded(): Flow<List<TvApp>> = channelFlow {
-        launch { while (!refresh()) delay(RETRY) }
+        launch {
+            while (true) {
+                access.withLock { client()?.let { tv -> recent(tv) ?: load(tv) } }
+                delay(CHECK)
+            }
+        }
         known.collect { send(it?.takeIf { known -> known.tv === client() }?.apps.orEmpty()) }
     }
 
-    /** One at a time, so that two observers don't both read the list. True once there is a recent one. */
-    private suspend fun refresh(): Boolean = refreshing.withLock {
-        val tv = client()
-        val recent = known.value?.let { it.tv === tv && !it.stale && it.read.elapsedNow() < MAX_AGE } == true
-        recent || tv != null && load(tv) != null
-    }
+    private fun recent(tv: JointSpaceClient): List<TvApp>? =
+        known.value?.takeIf { it.tv === tv && !it.stale && it.read.elapsedNow() < MAX_AGE }?.apps
 
     private suspend fun load(tv: JointSpaceClient): List<TvApp>? =
         tv.applications().getOrNull()?.also { known.value = Known(tv, it, time.markNow()) }
 
     override suspend fun launch(app: AppShortcut): AppLaunch = open(app.packageName)
 
-    override suspend fun open(packageName: String): AppLaunch = commands.inOrder {
-        val tv = client() ?: return@inOrder AppLaunch.Failed
-        val kept = known.value?.takeIf { it.tv === tv && !it.stale }?.apps?.find(packageName)
+    override suspend fun open(packageName: String): AppLaunch =
+        commands.inOrder { access.withLock { client()?.let { open(it, packageName) } ?: AppLaunch.Failed } }
+
+    private suspend fun open(tv: JointSpaceClient, packageName: String): AppLaunch {
         // Not in the kept list: ask again, it may have been installed since.
-        val found = kept ?: run {
-            val apps = load(tv) ?: return@inOrder AppLaunch.Failed
-            apps.find(packageName) ?: return@inOrder AppLaunch.NotInstalled
-        }
-        if (tv.launch(found.intent) is TvResult.Success) {
+        val apps = recent(tv)?.takeIf { it.find(packageName) != null } ?: load(tv)
+        val found = apps?.find(packageName)
+            ?: return if (apps == null) AppLaunch.Failed else AppLaunch.NotInstalled
+        return if (tv.launch(found.intent) is TvResult.Success) {
             AppLaunch.Opened
         } else {
-            // Still shown, but the next tap starts from a fresh list.
+            // Still shown until it is read again, which the next tap does if nobody else has.
             known.value = known.value?.let { Known(it.tv, it.apps, it.read, stale = true) }
             AppLaunch.Failed
         }
@@ -120,6 +122,8 @@ class ConnectionAppLauncher internal constructor(
 
     private companion object {
         val MAX_AGE = 10.minutes
-        val RETRY = 5.seconds
+
+        /** How soon an observer gets a list that failed, expired or went stale. */
+        val CHECK = 5.seconds
     }
 }
