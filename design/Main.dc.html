@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Telecomando OLED803</title>
+<title>OLED803 remote</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -25,12 +25,12 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
   <!-- Header -->
   <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 0">
     <div style="display: flex; flex-direction: column; gap: 2px">
-      <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">Soggiorno</span>
+      <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">Living room</span>
       <span style="font-size: 13px; color: #A9A3B8; display: flex; align-items: center; gap: 6px">
         <span style="width: 8px; height: 8px; border-radius: 4px; background: {{statusDot}}"></span>{{statusText}}
       </span>
     </div>
-    <button aria-label="Accendi o spegni la TV" onClick="{{togglePower}}" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid #34303F; background: {{powerBg}}; color: {{powerFg}}; display: flex; align-items: center; justify-content: center">
+    <button aria-label="Turn the TV on or off" onClick="{{togglePower}}" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid #34303F; background: {{powerBg}}; color: {{powerFg}}; display: flex; align-items: center; justify-content: center">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"></path><path d="M6.3 7.3a8 8 0 1 0 11.4 0"></path></svg>
     </button>
   </div>
@@ -52,7 +52,7 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
       <div style="display: flex; flex-direction: column; gap: 14px">
         <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
           <button class="k" onClick="{{kBack}}" style="height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 500">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>Indietro</button>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>Back</button>
           <button class="k" onClick="{{kHome}}" style="height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 500">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path></svg>Home</button>
           <button class="k" onClick="{{kSettings}}" style="height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 500">
@@ -62,10 +62,10 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
         <!-- D-pad -->
         <div style="display: flex; justify-content: center">
           <div style="position: relative; width: 196px; height: 196px; border-radius: 98px; background: #221F2C; border: 1px solid #34303F">
-            <button aria-label="Su" onClick="{{kUp}}" style="position: absolute; top: 4px; left: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"></path></svg></button>
-            <button aria-label="Giù" onClick="{{kDown}}" style="position: absolute; bottom: 4px; left: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-            <button aria-label="Sinistra" onClick="{{kLeft}}" style="position: absolute; left: 4px; top: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button>
-            <button aria-label="Destra" onClick="{{kRight}}" style="position: absolute; right: 4px; top: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+            <button aria-label="Up" onClick="{{kUp}}" style="position: absolute; top: 4px; left: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"></path></svg></button>
+            <button aria-label="Down" onClick="{{kDown}}" style="position: absolute; bottom: 4px; left: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+            <button aria-label="Left" onClick="{{kLeft}}" style="position: absolute; left: 4px; top: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button>
+            <button aria-label="Right" onClick="{{kRight}}" style="position: absolute; right: 4px; top: 74px; width: 48px; height: 48px; background: transparent; border: 0; color: #F2EFF7; border-radius: 24px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
             <button onClick="{{kOk}}" style="position: absolute; left: 56px; top: 56px; width: 84px; height: 84px; border-radius: 42px; border: 0; background: {{okBg}}; color: #17151F; font-size: 17px; font-weight: 700">OK</button>
           </div>
         </div>
@@ -73,22 +73,22 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
         <!-- Volume / centro / canali -->
         <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 12px; align-items: stretch">
           <div class="k" style="display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0; height: 128px">
-            <button aria-label="Volume su" onClick="{{volUp}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; font-size: 22px">+</button>
+            <button aria-label="Volume up" onClick="{{volUp}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; font-size: 22px">+</button>
             <span style="font-size: 12px; color: #A9A3B8">Vol {{volume}}</span>
-            <button aria-label="Volume giù" onClick="{{volDown}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; font-size: 22px">−</button>
+            <button aria-label="Volume down" onClick="{{volDown}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; font-size: 22px">−</button>
           </div>
           <div style="display: flex; flex-direction: column; gap: 10px">
             <button class="k" onClick="{{kAssistant}}" style="height: 59px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Assistente Google</button>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Google Assistant</button>
             <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
               <button class="k" onClick="{{toggleMute}}" style="height: 59px; font-size: 14px; font-weight: 500; background: {{muteBg}}">{{muteLabel}}</button>
-              <button class="k" onClick="{{goSources}}" style="height: 59px; font-size: 14px; font-weight: 500">Sorgente</button>
+              <button class="k" onClick="{{goSources}}" style="height: 59px; font-size: 14px; font-weight: 500">Source</button>
             </div>
           </div>
           <div class="k" style="display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0; height: 128px">
-            <button aria-label="Canale successivo" onClick="{{chUp}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"></path></svg></button>
-            <span style="font-size: 12px; color: #A9A3B8">Can {{channel}}</span>
-            <button aria-label="Canale precedente" onClick="{{chDown}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+            <button aria-label="Next channel" onClick="{{chUp}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"></path></svg></button>
+            <span style="font-size: 12px; color: #A9A3B8">Ch {{channel}}</span>
+            <button aria-label="Previous channel" onClick="{{chDown}}" style="width: 100%; height: 48px; background: transparent; border: 0; color: #F2EFF7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
           </div>
         </div>
 
@@ -115,7 +115,7 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
           </sc-for>
         </div>
         <div style="display: flex; flex-direction: column; gap: 10px">
-          <span style="font-size: 14px; font-weight: 600">Colore fisso</span>
+          <span style="font-size: 14px; font-weight: 600">Fixed color</span>
           <div style="display: flex; gap: 10px">
             <sc-for list="{{swatches}}" as="s" hint-placeholder-count="6">
               <button aria-label="{{s.label}}" onClick="{{s.pick}}" style="width: 44px; height: 44px; border-radius: 22px; background: {{s.hex}}; border: {{s.ring}}"></button>
@@ -123,10 +123,10 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
           </div>
         </div>
         <div style="display: flex; align-items: center; justify-content: space-between">
-          <span style="font-size: 14px; font-weight: 600">Luminosità {{bright}}</span>
+          <span style="font-size: 14px; font-weight: 600">Brightness {{bright}}</span>
           <div style="display: flex; gap: 8px">
-            <button class="k" aria-label="Diminuisci luminosità" onClick="{{brDown}}" style="width: 48px; height: 44px; font-size: 20px">−</button>
-            <button class="k" aria-label="Aumenta luminosità" onClick="{{brUp}}" style="width: 48px; height: 44px; font-size: 20px">+</button>
+            <button class="k" aria-label="Decrease brightness" onClick="{{brDown}}" style="width: 48px; height: 44px; font-size: 20px">−</button>
+            <button class="k" aria-label="Increase brightness" onClick="{{brUp}}" style="width: 48px; height: 44px; font-size: 20px">+</button>
           </div>
         </div>
       </div>
@@ -135,7 +135,7 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
     <!-- SORGENTI -->
     <sc-if value="{{isSrc}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 12px">
-        <span style="font-size: 14px; font-weight: 600">Ingressi</span>
+        <span style="font-size: 14px; font-weight: 600">Inputs</span>
         <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
           <sc-for list="{{inputs}}" as="i" hint-placeholder-count="6">
             <button onClick="{{i.pick}}" style="height: 64px; border-radius: 16px; border: {{i.border}}; background: #221F2C; color: #F2EFF7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
@@ -167,20 +167,20 @@ button:focus-visible{outline:2px solid #F2EFF7;outline-offset:2px}
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    this.state = { tab: 'remote', on: true, vol: 18, muted: false, ch: 1, mode: 'video', fixed: '#FF8A3D', bright: 7, src: 'TV', last: 'Pronto' };
+    this.state = { tab: 'remote', on: true, vol: 18, muted: false, ch: 1, mode: 'video', fixed: '#FF8A3D', bright: 7, src: 'TV', last: 'Ready' };
   }
   renderVals() {
     const s = this.state;
     const set = (o) => this.setState(o);
-    const key = (label, extra) => () => set(Object.assign({ last: s.on ? 'Inviato: ' + label : 'La TV è in standby' }, extra || {}));
+    const key = (label, extra) => () => set(Object.assign({ last: s.on ? 'Sent: ' + label : 'The TV is in standby' }, extra || {}));
     const MODES = [
-      { id: 'video', name: 'Segui video', hint: 'I colori seguono le immagini', dot: '#FF7A3D' },
-      { id: 'audio', name: 'Segui audio', hint: 'Pulsa con musica e dialoghi', dot: '#D14BFF' },
-      { id: 'fixed', name: 'Colore fisso', hint: 'Un unico colore a tua scelta', dot: s.fixed },
-      { id: 'lounge', name: 'Lounge', hint: 'Luce calda e soffusa, TV spenta', dot: '#F5B95A' },
-      { id: 'off', name: 'Spento', hint: 'Ambilight disattivato', dot: '#4A4558' }
+      { id: 'video', name: 'Follow video', hint: 'Colors follow the picture', dot: '#FF7A3D' },
+      { id: 'audio', name: 'Follow audio', hint: 'Pulses with music and dialogue', dot: '#D14BFF' },
+      { id: 'fixed', name: 'Fixed color', hint: 'One color of your choice', dot: s.fixed },
+      { id: 'lounge', name: 'Lounge', hint: 'Soft warm light, TV off', dot: '#F5B95A' },
+      { id: 'off', name: 'Off', hint: 'Ambilight turned off', dot: '#4A4558' }
     ];
-    const SW = [['#FF8A3D','Arancio'],['#FF4D6D','Rosso corallo'],['#B56CFF','Viola'],['#3D8BFF','Blu'],['#2ED3B7','Acqua'],['#F4F1FF','Bianco']];
+    const SW = [['#FF8A3D','Orange'],['#FF4D6D','Coral red'],['#B56CFF','Purple'],['#3D8BFF','Blue'],['#2ED3B7','Aqua'],['#F4F1FF','White']];
     const k = s.bright / 10;
     const a = (hex, alpha) => hex + Math.round(alpha * 255).toString(16).padStart(2, '0');
     let glow = 'none';
@@ -190,38 +190,38 @@ class Component extends DCLogic {
       if (s.mode === 'fixed') glow = `0 0 52px 10px ${a(s.fixed, .8*k)}`;
       if (s.mode === 'lounge') glow = `0 0 60px 12px ${a('#F5B95A', .75*k)}`;
     }
-    const srcLabel = s.src === 'TV' ? 'Canale ' + s.ch : s.src;
+    const srcLabel = s.src === 'TV' ? 'Channel ' + s.ch : s.src;
     const glowTint = { video: '#FF7A3D', audio: '#D14BFF', fixed: s.fixed, lounge: '#F5B95A', off: '#F2EFF7' }[s.mode];
-    const INPUTS = [['TV','Digitale terrestre'],['HDMI 1','Decoder'],['HDMI 2','PlayStation'],['HDMI 3','Libero'],['HDMI 4','Soundbar ARC'],['USB','Chiavetta']];
+    const INPUTS = [['TV','Terrestrial'],['HDMI 1','Decoder'],['HDMI 2','PlayStation'],['HDMI 3','Free'],['HDMI 4','Soundbar ARC'],['USB','USB drive']];
     const APPS = [['Netflix','#E50914','#FFFFFF'],['YouTube','#FF0033','#FFFFFF'],['Prime Video','#1F9BDE','#0B1A26'],['RaiPlay','#1E4BA0','#FFFFFF'],['Spotify','#1ED760','#0B1A10'],['Google Play','#F2EFF7','#17151F']];
-    const TABS = [['remote','Telecomando'],['ambi','Ambilight'],['src','Sorgenti']];
+    const TABS = [['remote','Remote'],['ambi','Ambilight'],['src','Sources']];
     return {
-      statusText: s.on ? 'Philips 65OLED803 connessa' : 'In standby',
+      statusText: s.on ? 'Philips 65OLED803 connected' : 'Standby',
       statusDot: s.on ? '#2ED3B7' : '#6E6880',
       powerBg: s.on ? '#F2EFF7' : '#221F2C', powerFg: s.on ? '#17151F' : '#F2EFF7',
-      togglePower: () => set({ on: !s.on, last: s.on ? 'TV spenta' : 'TV accesa' }),
+      togglePower: () => set({ on: !s.on, last: s.on ? 'TV off' : 'TV on' }),
       screenBg: s.on ? 'linear-gradient(120deg,#3A2A4F 0%,#1F3A4A 55%,#4A2B22 100%)' : '#0A090D',
       screenLabel: s.on ? srcLabel : '',
-      glow, lastKey: s.muted && s.on ? s.last + ' (audio disattivato)' : s.last,
+      glow, lastKey: s.muted && s.on ? s.last + ' (muted)' : s.last,
       okBg: s.on ? glowTint : '#4A4558',
       isRemote: s.tab === 'remote', isAmbi: s.tab === 'ambi', isSrc: s.tab === 'src',
-      kBack: key('Indietro'), kHome: key('Home'), kSettings: key('Menu'), kAssistant: key('Assistente Google'),
-      kUp: key('Su'), kDown: key('Giù'), kLeft: key('Sinistra'), kRight: key('Destra'), kOk: key('OK'),
+      kBack: key('Back'), kHome: key('Home'), kSettings: key('Menu'), kAssistant: key('Google Assistant'),
+      kUp: key('Up'), kDown: key('Down'), kLeft: key('Left'), kRight: key('Right'), kOk: key('OK'),
       volume: s.muted ? '0' : String(s.vol), channel: s.ch,
       volUp: key('Volume ' + Math.min(60, s.vol + 1), { vol: Math.min(60, s.vol + 1), muted: false }),
       volDown: key('Volume ' + Math.max(0, s.vol - 1), { vol: Math.max(0, s.vol - 1) }),
-      chUp: key('Canale ' + (s.ch + 1), { ch: s.ch + 1, src: 'TV' }),
-      chDown: key('Canale ' + Math.max(1, s.ch - 1), { ch: Math.max(1, s.ch - 1), src: 'TV' }),
-      toggleMute: key(s.muted ? 'Audio riattivato' : 'Muto', { muted: !s.muted }),
-      muteLabel: s.muted ? 'Riattiva' : 'Muto', muteBg: s.muted ? '#3A2E4A' : '#221F2C',
+      chUp: key('Channel ' + (s.ch + 1), { ch: s.ch + 1, src: 'TV' }),
+      chDown: key('Channel ' + Math.max(1, s.ch - 1), { ch: Math.max(1, s.ch - 1), src: 'TV' }),
+      toggleMute: key(s.muted ? 'Unmuted' : 'Mute', { muted: !s.muted }),
+      muteLabel: s.muted ? 'Unmute' : 'Mute', muteBg: s.muted ? '#3A2E4A' : '#221F2C',
       goSources: () => set({ tab: 'src' }),
       modes: MODES.map((m) => ({ ...m, border: s.mode === m.id ? '2px solid ' + (m.id === 'off' ? '#F2EFF7' : m.dot) : '1px solid #34303F', pick: () => set({ mode: m.id, last: 'Ambilight: ' + m.name }) })),
       swatches: SW.map(([hex, label]) => ({ hex, label, ring: s.fixed === hex && s.mode === 'fixed' ? '3px solid #F2EFF7' : '3px solid #17151F', pick: () => set({ fixed: hex, mode: 'fixed', last: 'Ambilight: ' + label }) })),
       bright: s.bright,
       brUp: () => set({ bright: Math.min(10, s.bright + 1) }), brDown: () => set({ bright: Math.max(1, s.bright - 1) }),
       inputs: INPUTS.map(([name, hint]) => ({ name, hint, border: s.src === name ? '2px solid ' + glowTint : '1px solid #34303F', pick: key(name, { src: name }) })),
-      apps: APPS.map(([name, bg, fg]) => ({ name, bg, fg, border: s.src === name ? '3px solid #F2EFF7' : '3px solid transparent', pick: key('Apri ' + name, { src: name }) })),
-      quickApps: APPS.slice(0, 3).map(([name, bg, fg]) => ({ name, bg, fg, pick: key('Apri ' + name, { src: name }) })),
+      apps: APPS.map(([name, bg, fg]) => ({ name, bg, fg, border: s.src === name ? '3px solid #F2EFF7' : '3px solid transparent', pick: key('Open ' + name, { src: name }) })),
+      quickApps: APPS.slice(0, 3).map(([name, bg, fg]) => ({ name, bg, fg, pick: key('Open ' + name, { src: name }) })),
       tabs: TABS.map(([id, name]) => ({ name, current: s.tab === id ? 'page' : 'false', color: s.tab === id ? '#F2EFF7' : '#A9A3B8', bar: s.tab === id ? glowTint : 'transparent', pick: () => set({ tab: id }) }))
     };
   }

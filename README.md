@@ -13,7 +13,7 @@ The approved UI mock lives in `design/`:
   - **Sources**: TV, HDMI 1–4, USB and apps.
 - `canvas.json`: how the screens are laid out on the design canvas.
 
-The `.dc.html` files are the source of a Claude design canvas and don't open on their own in a browser. The mock's on-screen text is in Italian.
+The `.dc.html` files are the source of a Claude design canvas and don't open on their own in a browser.
 
 ## Style
 

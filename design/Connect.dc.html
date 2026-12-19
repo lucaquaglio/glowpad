@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Abbina la TV</title>
+<title>Pair the TV</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -24,12 +24,12 @@ a{color:#17151F}a:hover{color:#17151F}
     </div>
   </div>
   <div style="display: flex; flex-direction: column; gap: 8px">
-    <h1 style="margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em">Collega la tua TV Philips</h1>
-    <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #A9A3B8">Telefono e TV devono essere sulla stessa rete Wi‑Fi. Scegli la TV, poi inserisci il codice che compare sullo schermo.</p>
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em">Connect your Philips TV</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #A9A3B8">Your phone and TV need to be on the same Wi‑Fi network. Pick your TV, then enter the code shown on its screen.</p>
   </div>
 
   <div style="display: flex; flex-direction: column; gap: 8px">
-    <span style="font-size: 14px; font-weight: 600">TV trovate in rete</span>
+    <span style="font-size: 14px; font-weight: 600">TVs on your network</span>
     <sc-for list="{{tvs}}" as="t" hint-placeholder-count="2">
       <button onClick="{{t.pick}}" style="height: 64px; border-radius: 16px; border: {{t.border}}; background: #221F2C; color: #F2EFF7; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; text-align: left">
         <span style="display: flex; flex-direction: column; gap: 2px">
@@ -42,12 +42,12 @@ a{color:#17151F}a:hover{color:#17151F}
   </div>
 
   <div style="display: flex; flex-direction: column; gap: 8px">
-    <label for="pin" style="font-size: 14px; font-weight: 600">Codice sulla TV</label>
+    <label for="pin" style="font-size: 14px; font-weight: 600">Code on the TV</label>
     <input id="pin" inputmode="numeric" maxlength="4" value="{{pin}}" readonly style="height: 56px; border-radius: 16px; border: 1px solid #34303F; background: #221F2C; color: #F2EFF7; font-family: inherit; font-size: 24px; font-weight: 700; letter-spacing: 0.3em; text-align: center">
   </div>
 
   <div style="flex: 1"></div>
-  <a href="Main.dc.html" style="height: 56px; border-radius: 28px; background: #F2EFF7; color: #17151F; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">Abbina e apri il telecomando</a>
+  <a href="Main.dc.html" style="height: 56px; border-radius: 28px; background: #F2EFF7; color: #17151F; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">Pair and open the remote</a>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
@@ -55,12 +55,12 @@ class Component extends DCLogic {
   constructor(p) { super(p); this.state = { sel: 0 }; }
   renderVals() {
     const L = [
-      { name: 'Philips 65OLED803', info: 'Soggiorno, Android TV 9', pin: '4827' },
-      { name: 'Philips 43PUS6503', info: 'Camera da letto', pin: '1590' }
+      { name: 'Philips 65OLED803', info: 'Living room, Android TV 9', pin: '4827' },
+      { name: 'Philips 43PUS6503', info: 'Bedroom', pin: '1590' }
     ];
     return {
       pin: L[this.state.sel].pin,
-      tvs: L.map((t, i) => ({ ...t, border: this.state.sel === i ? '2px solid #FF7A3D' : '1px solid #34303F', tag: this.state.sel === i ? 'Selezionata' : '', tagColor: '#FFB089', pick: () => this.setState({ sel: i }) }))
+      tvs: L.map((t, i) => ({ ...t, border: this.state.sel === i ? '2px solid #FF7A3D' : '1px solid #34303F', tag: this.state.sel === i ? 'Selected' : '', tagColor: '#FFB089', pick: () => this.setState({ sel: i }) }))
     };
   }
 }
