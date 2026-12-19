@@ -19,6 +19,7 @@ Versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml); share
 | `feature:remote` | Remote keys, volume, channels, power |
 | `feature:ambilight` | Ambilight modes, colors and brightness |
 | `feature:sources` | Inputs and apps |
+| `feature:tiles` | Quick Settings tiles: power and mute |
 
 ## Build and run
 

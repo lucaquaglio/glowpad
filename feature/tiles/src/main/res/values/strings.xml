@@ -1,0 +1,12 @@
+<resources>
+    <string name="tile_power">TV power</string>
+    <string name="tile_mute">Mute TV</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_switching">Switching…</string>
+    <string name="tile_connecting">Connecting…</string>
+    <string name="tile_muted">Muted</string>
+    <string name="tile_sound_on">Sound on</string>
+    <string name="tile_tv_off">TV is off</string>
+    <string name="tile_not_connected">Not connected</string>
+</resources>

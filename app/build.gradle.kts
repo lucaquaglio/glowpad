@@ -38,6 +38,7 @@ dependencies {
     implementation(projects.feature.remote)
     implementation(projects.feature.ambilight)
     implementation(projects.feature.sources)
+    implementation(projects.feature.tiles)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
