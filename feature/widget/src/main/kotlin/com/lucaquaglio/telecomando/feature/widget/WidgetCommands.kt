@@ -6,7 +6,6 @@ import androidx.glance.appwidget.updateAll
 import com.lucaquaglio.telecomando.core.data.connection.BackgroundAccess
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
 import com.lucaquaglio.telecomando.core.data.connection.TvConnection
-import com.lucaquaglio.telecomando.core.data.remote.TvLiveValues
 import com.lucaquaglio.telecomando.core.data.store.PairingStore
 import com.lucaquaglio.telecomando.core.model.PairedTv
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,6 +13,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +45,6 @@ internal class WidgetCommands @Inject constructor(
     @ApplicationContext private val context: Context,
     private val access: BackgroundAccess,
     private val connection: TvConnection,
-    private val live: TvLiveValues,
     private val remote: QuickRemote,
     @ConnectionScope private val scope: CoroutineScope,
     store: PairingStore,
@@ -57,13 +56,14 @@ internal class WidgetCommands @Inject constructor(
 
     /** Outlives the broadcast that brought the tap. */
     fun run(command: QuickCommand) {
+        val tapped = scope.async { connection.selected() }
         scope.launch {
             access.request {
+                val tv = tapped.await() ?: return@request
                 // Stays connected for a while, so that the next taps on volume are quick.
-                val following = launch { live.values.collect {} }
-                connection.retry()
+                val following = launch { connection.state.collect {} }
                 show(WidgetStatus(R.string.widget_sending))
-                val result = remote.run(command).status()
+                val result = remote.run(command, tv, connection.check(tv)).status()
                 show(result)
                 delay(SHOWN_FOR)
                 // Unless a newer tap has its own.

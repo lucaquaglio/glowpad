@@ -2,18 +2,19 @@ package com.lucaquaglio.telecomando.feature.widget
 
 import com.lucaquaglio.telecomando.core.data.ambilight.AmbilightSwitch
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
-import com.lucaquaglio.telecomando.core.data.connection.firstAnswer
+import com.lucaquaglio.telecomando.core.data.connection.TvConnection
 import com.lucaquaglio.telecomando.core.data.remote.KeySender
-import com.lucaquaglio.telecomando.core.data.remote.LiveValues
-import com.lucaquaglio.telecomando.core.data.remote.TvLiveValues
+import com.lucaquaglio.telecomando.core.data.remote.TvKeySenders
 import com.lucaquaglio.telecomando.core.data.remote.TvPower
+import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.TvResult
+import com.lucaquaglio.telecomando.core.network.audio.TvVolume
+import com.lucaquaglio.telecomando.core.network.audio.volume
+import com.lucaquaglio.telecomando.core.network.getOrNull
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /** The widget's keys. */
 enum class QuickCommand { Power, VolumeDown, VolumeUp, Ambilight }
@@ -40,59 +41,58 @@ sealed interface QuickResult {
     data object Failed : QuickResult
 }
 
-/** Runs one command from outside the app, where the TV's state may not be known yet. */
+/** Runs one command from outside the app, always on the TV that was in use at the tap. */
 class QuickRemote internal constructor(
     private val power: TvPower,
-    private val live: StateFlow<LiveValues>,
-    private val refreshLive: () -> Unit,
-    private val keys: KeySender,
-    private val ambilight: suspend () -> Boolean?,
+    private val keysOf: (PairedTv) -> KeySender,
+    private val volume: suspend (PairedTv) -> TvVolume?,
+    private val ambilight: suspend (PairedTv) -> Boolean?,
 ) {
     @Inject
-    constructor(power: TvPower, live: TvLiveValues, keys: KeySender, ambilight: AmbilightSwitch) :
-        this(power, live.values, live::refresh, keys, ambilight::toggle)
+    constructor(power: TvPower, connection: TvConnection, keys: TvKeySenders, ambilight: AmbilightSwitch) :
+        this(power, keys::of, { connection.client(it)?.volume()?.getOrNull() }, ambilight::toggle)
 
-    suspend fun run(command: QuickCommand): QuickResult {
-        val before = power.connection.firstAnswer()
-        return when {
-            before == null -> QuickResult.NotConnected
-            command == QuickCommand.Power -> togglePower(before)
-            before is ConnectionState.Standby -> QuickResult.TvOff
-            command == QuickCommand.VolumeDown -> changeVolume(TvKey.VolumeDown)
-            command == QuickCommand.VolumeUp -> changeVolume(TvKey.VolumeUp)
-            else -> when (ambilight()) {
-                true -> QuickResult.AmbilightOn
-                false -> QuickResult.AmbilightOff
-                null -> QuickResult.Failed
-            }
+    /** [state] is what [tv] has just answered, null if it hasn't. */
+    suspend fun run(command: QuickCommand, tv: PairedTv, state: ConnectionState?): QuickResult = when {
+        state == null -> QuickResult.NotConnected
+        command == QuickCommand.Power -> togglePower(tv, state)
+        state is ConnectionState.Standby -> QuickResult.TvOff
+        command == QuickCommand.VolumeDown -> changeVolume(tv, TvKey.VolumeDown)
+        command == QuickCommand.VolumeUp -> changeVolume(tv, TvKey.VolumeUp)
+        else -> when (ambilight(tv)) {
+            true -> QuickResult.AmbilightOn
+            false -> QuickResult.AmbilightOff
+            null -> QuickResult.Failed
         }
     }
 
-    private suspend fun togglePower(before: ConnectionState): QuickResult {
-        power.toggle(keys::press)
+    private suspend fun togglePower(tv: PairedTv, before: ConnectionState): QuickResult {
+        power.toggle(before, keysOf(tv)::press)
         val after = power.connection.value
         return when {
-            after is ConnectionState.Connected && before !is ConnectionState.Connected -> QuickResult.TvOn
-            after is ConnectionState.Standby && before !is ConnectionState.Standby -> QuickResult.TvOff
+            after.tv?.id != tv.id -> QuickResult.Failed
+            after is ConnectionState.Connected && before is ConnectionState.Standby -> QuickResult.TvOn
+            after is ConnectionState.Standby && before is ConnectionState.Connected -> QuickResult.TvOff
             else -> QuickResult.Failed
         }
     }
 
-    private suspend fun changeVolume(key: TvKey): QuickResult {
-        val before = live.value.volume
-        if (keys.press(key) !is TvResult.Success) return QuickResult.Failed
-        refreshLive()
-        // At the end of the scale, and for the first value read, nothing changes: show what there is.
-        val after = withTimeoutOrNull(VOLUME_TIMEOUT) { live.first { it.volume != null && it.volume != before } }
-        val volume = (after ?: live.value).volume
-        return when {
-            volume == null -> QuickResult.Sent
-            volume.muted -> QuickResult.Muted
-            else -> QuickResult.Volume(volume.current)
+    private suspend fun changeVolume(tv: PairedTv, key: TvKey): QuickResult {
+        val before = volume(tv)
+        if (keysOf(tv).press(key) !is TvResult.Success) return QuickResult.Failed
+        var after = volume(tv)
+        // The TV may take a moment. At the end of the scale nothing changes: then show what there is.
+        repeat(VOLUME_READS) {
+            if (after == null || after == before) {
+                delay(VOLUME_INTERVAL)
+                after = volume(tv)
+            }
         }
+        return after?.let { if (it.muted) QuickResult.Muted else QuickResult.Volume(it.current) } ?: QuickResult.Sent
     }
 
     private companion object {
-        val VOLUME_TIMEOUT = 2.seconds
+        const val VOLUME_READS = 3
+        val VOLUME_INTERVAL = 200.milliseconds
     }
 }
