@@ -60,7 +60,7 @@ import com.lucaquaglio.telecomando.core.network.input.TvKey
 
 /**
  * The remote, and the frame the other tabs share with it: when set, [otherTab] replaces the keys below the header and
- * the mini TV. It is told whether the TV can take commands.
+ * the mini TV. It is told whether the TV can take commands. [tab] names the one shown.
  */
 @Composable
 fun RemoteScreen(
@@ -68,6 +68,7 @@ fun RemoteScreen(
     glow: AmbilightGlow,
     accent: Color,
     modifier: Modifier = Modifier,
+    tab: String = "",
     otherTab: (@Composable (enabled: Boolean) -> Unit)? = null,
     viewModel: RemoteViewModel = hiltViewModel(),
 ) {
@@ -96,6 +97,7 @@ fun RemoteScreen(
         onRequestPermission = network.request,
         glow = glow,
         accent = accent,
+        tab = tab,
         otherTab = otherTab,
         modifier = modifier,
     )
@@ -117,6 +119,7 @@ fun RemoteContent(
     onRequestPermission: () -> Unit = {},
     glow: AmbilightGlow = AmbilightGlow.None,
     accent: Color = TelecomandoColors.GlowOrange,
+    tab: String = "",
     otherTab: (@Composable (enabled: Boolean) -> Unit)? = null,
 ) {
     val awake = connection is ConnectionState.Connected
@@ -126,8 +129,8 @@ fun RemoteContent(
         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
         onKey(key)
     }
-    // The remote and the other tabs each start at the top instead of sharing one scroll position.
-    val scroll = rememberSaveable(otherTab == null, saver = ScrollState.Saver) { ScrollState(0) }
+    // Each tab starts at the top instead of sharing one scroll position.
+    val scroll = rememberSaveable(tab, saver = ScrollState.Saver) { ScrollState(0) }
     Column(
         modifier = modifier
             .fillMaxSize()

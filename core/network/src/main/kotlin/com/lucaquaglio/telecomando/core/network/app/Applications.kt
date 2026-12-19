@@ -11,7 +11,7 @@ data class TvApp(val label: String = "", val intent: TvIntent)
 
 /** An Android intent in JointSPACE's shape; sent back to the TV exactly as it listed it. */
 @Serializable
-data class TvIntent(val component: TvComponent, val action: String = "empty")
+data class TvIntent(val component: TvComponent, val action: String = "empty", val extras: Map<String, String>? = null)
 
 @Serializable
 data class TvComponent(val packageName: String, val className: String)

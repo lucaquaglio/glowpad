@@ -30,6 +30,7 @@ class TvLiveValuesTest {
 
     private var volume = 12
     private var channel: Int? = 1
+    private var app = "org.droidtv.playtv"
     private var status = HttpStatusCode.OK
     private var calls = 0
 
@@ -45,6 +46,8 @@ class TvLiveValuesTest {
                     calls++
                     val body = if (request.url.encodedPath.endsWith("audio/volume")) {
                         """{"muted":false,"current":$volume,"min":0,"max":60}"""
+                    } else if (request.url.encodedPath.endsWith("activities/current")) {
+                        """{"component":{"packageName":"$app","className":"NA"}}"""
                     } else if (channel == null) {
                         "{}"
                     } else {
@@ -62,7 +65,8 @@ class TvLiveValuesTest {
         return live
     }
 
-    private fun values(volume: Int, channel: Int) = LiveValues(TvVolume(volume), TvChannel("$channel", "Rai $channel"))
+    private fun values(volume: Int, channel: Int) =
+        LiveValues(TvVolume(volume), TvChannel("$channel", "Rai $channel"), app)
 
     @Test
     fun `changes made with the TV's own remote show up`() = runTest {
@@ -70,6 +74,7 @@ class TvLiveValuesTest {
         assertEquals(values(volume = 12, channel = 1), live.values.value)
         volume = 20
         channel = 3
+        app = "com.netflix.ninja"
         advanceTimeBy(1_100)
         assertEquals(values(volume = 20, channel = 3), live.values.value)
     }
@@ -91,7 +96,7 @@ class TvLiveValuesTest {
         // The first read already holds the old volume when the key arrives.
         volume = 13
         live.refresh()
-        advanceTimeBy(300)
+        advanceTimeBy(400)
         assertEquals(13, live.values.value.volume?.current)
     }
 
@@ -108,7 +113,7 @@ class TvLiveValuesTest {
         val live = live()
         channel = null
         advanceTimeBy(1_100)
-        assertEquals(LiveValues(TvVolume(12), channel = null), live.values.value)
+        assertEquals(LiveValues(TvVolume(12), channel = null, app), live.values.value)
     }
 
     @Test

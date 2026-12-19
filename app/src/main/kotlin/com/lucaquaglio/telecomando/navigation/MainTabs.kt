@@ -21,10 +21,14 @@ import com.lucaquaglio.telecomando.feature.ambilight.accent
 import com.lucaquaglio.telecomando.feature.ambilight.glow
 import com.lucaquaglio.telecomando.feature.remote.R as RemoteR
 import com.lucaquaglio.telecomando.feature.remote.RemoteScreen
+import com.lucaquaglio.telecomando.feature.sources.R as SourcesR
+import com.lucaquaglio.telecomando.feature.sources.SourcesControls
+import com.lucaquaglio.telecomando.feature.sources.SourcesViewModel
 
 private enum class MainTab(@param:StringRes val title: Int) {
     Remote(RemoteR.string.remote_tab),
     Ambilight(AmbilightR.string.ambilight_tab),
+    Sources(SourcesR.string.sources_tab),
 }
 
 /**
@@ -32,9 +36,15 @@ private enum class MainTab(@param:StringRes val title: Int) {
  * every tab, because the mini TV's halo and the accent color follow it.
  */
 @Composable
-internal fun MainTabs(onPairAgain: () -> Unit, ambilight: AmbilightViewModel = hiltViewModel()) {
+internal fun MainTabs(
+    onPairAgain: () -> Unit,
+    ambilight: AmbilightViewModel = hiltViewModel(),
+    sources: SourcesViewModel = hiltViewModel(),
+) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Remote) }
     val state by ambilight.state.collectAsStateWithLifecycle()
+    // Followed on every tab: the TV moving to another app is the only sign that the picked input is gone.
+    val inputs by sources.state.collectAsStateWithLifecycle()
     BackHandler(enabled = tab != MainTab.Remote) { tab = MainTab.Remote }
     Column(Modifier.fillMaxSize()) {
         RemoteScreen(
@@ -42,9 +52,11 @@ internal fun MainTabs(onPairAgain: () -> Unit, ambilight: AmbilightViewModel = h
             modifier = Modifier.weight(1f),
             glow = state.glow,
             accent = state.accent,
+            tab = tab.name,
             otherTab = when (tab) {
                 MainTab.Remote -> null
                 MainTab.Ambilight -> { enabled -> AmbilightControls(state, enabled, ambilight) }
+                MainTab.Sources -> { enabled -> SourcesControls(inputs, enabled, state.accent, sources) }
             },
         )
         TelecomandoTabBar(
