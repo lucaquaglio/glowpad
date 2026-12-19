@@ -59,4 +59,27 @@ class PairingScreenshotTest {
 
     @Test
     fun permissionNeeded() = snap("pairing_permission", PairingUiState(), permission = false)
+
+    private fun snapPin(name: String, state: PinUiState) = captureRoboImage("src/test/screenshots/$name.png") {
+        TelecomandoTheme {
+            Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
+                PinContent(state = state, onPinChange = {}, onPair = {}, onRetry = {})
+            }
+        }
+    }
+
+    @Test
+    fun pinEntered() = snapPin("pin_entered", PinUiState("Philips 65OLED803", pin = "48", step = PinStep.Entering))
+
+    @Test
+    fun pinWrong() = snapPin(
+        "pin_wrong",
+        PinUiState("Philips 65OLED803", step = PinStep.Entering, error = PinError.WrongPin),
+    )
+
+    @Test
+    fun pinUnreachable() = snapPin(
+        "pin_unreachable",
+        PinUiState("Philips 65OLED803", step = PinStep.Failed, error = PinError.Unreachable),
+    )
 }

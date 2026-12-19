@@ -20,4 +20,14 @@
     <string name="pairing_permission_title">Allow access to your home network</string>
     <string name="pairing_permission_body">The app talks to your TV over your Wi‑Fi. Android asks you to allow access to devices on your local network; nothing leaves your home.</string>
     <string name="pairing_permission_allow">Allow</string>
+    <string name="pin_title">Enter the code on %1$s</string>
+    <string name="pin_subtitle">A 4-digit code is now on your TV. Type it here to pair this phone.</string>
+    <string name="pin_requesting">Asking your TV to show a code…</string>
+    <string name="pin_failed">Your TV couldn\'t show a code.</string>
+    <string name="pin_label">Code on the TV</string>
+    <string name="pin_pair">Pair and open the remote</string>
+    <string name="pin_retry">Try again</string>
+    <string name="pin_error_wrong">That code didn\'t match. Your TV now shows a new one.</string>
+    <string name="pin_error_unreachable">The TV stopped answering. Check that it\'s on and on the same Wi‑Fi.</string>
+    <string name="pin_error_refused">The TV didn\'t accept the pairing. The code may have expired.</string>
 </resources>

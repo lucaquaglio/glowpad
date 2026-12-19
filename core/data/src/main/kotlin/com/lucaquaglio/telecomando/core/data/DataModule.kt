@@ -1,11 +1,29 @@
 package com.lucaquaglio.telecomando.core.data
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.DataStoreFactory
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import com.lucaquaglio.telecomando.core.data.discovery.NetworkTvDiscovery
 import com.lucaquaglio.telecomando.core.data.discovery.TvDiscovery
+import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingClientFactory
+import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingRepository
+import com.lucaquaglio.telecomando.core.data.pairing.PairingClientFactory
+import com.lucaquaglio.telecomando.core.data.pairing.PairingRepository
+import com.lucaquaglio.telecomando.core.data.store.DataStorePairingStore
+import com.lucaquaglio.telecomando.core.data.store.EncryptedPairingsSerializer
+import com.lucaquaglio.telecomando.core.data.store.KeystoreSecretCipher
+import com.lucaquaglio.telecomando.core.data.store.PairingStore
+import com.lucaquaglio.telecomando.core.data.store.SecretCipher
+import com.lucaquaglio.telecomando.core.data.store.StoredPairings
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
+import javax.inject.Singleton
 
 /** Hilt bindings for the data layer. */
 @Module
@@ -13,4 +31,29 @@ import dagger.hilt.components.SingletonComponent
 internal interface DataModule {
     @Binds
     fun tvDiscovery(impl: NetworkTvDiscovery): TvDiscovery
+
+    @Binds
+    fun secretCipher(impl: KeystoreSecretCipher): SecretCipher
+
+    @Binds
+    fun pairingStore(impl: DataStorePairingStore): PairingStore
+
+    @Binds
+    fun pairingClientFactory(impl: DefaultPairingClientFactory): PairingClientFactory
+
+    @Binds
+    fun pairingRepository(impl: DefaultPairingRepository): PairingRepository
+
+    companion object {
+        @Provides
+        @Singleton
+        fun pairingDataStore(@ApplicationContext context: Context, cipher: SecretCipher): DataStore<StoredPairings> =
+            DataStoreFactory.create(
+                serializer = EncryptedPairingsSerializer(cipher),
+                // A Keystore key lost with a backup restore or OS reset makes the file unreadable: start over.
+                corruptionHandler = ReplaceFileCorruptionHandler { StoredPairings() },
+                // noBackupFilesDir: the Keystore key isn't backed up, so a backed-up file would be useless anyway.
+                produceFile = { File(context.noBackupFilesDir, "pairings.bin") },
+            )
+    }
 }
