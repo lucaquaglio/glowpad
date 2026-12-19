@@ -11,7 +11,11 @@ import com.lucaquaglio.telecomando.core.data.connection.DefaultTvClientFactory
 import com.lucaquaglio.telecomando.core.data.connection.NetworkTvFinder
 import com.lucaquaglio.telecomando.core.data.connection.TvClientFactory
 import com.lucaquaglio.telecomando.core.data.connection.TvFinder
+import com.lucaquaglio.telecomando.core.data.discovery.LanScan
+import com.lucaquaglio.telecomando.core.data.discovery.NetworkTvAnnouncements
 import com.lucaquaglio.telecomando.core.data.discovery.NetworkTvDiscovery
+import com.lucaquaglio.telecomando.core.data.discovery.SocketLanScan
+import com.lucaquaglio.telecomando.core.data.discovery.TvAnnouncements
 import com.lucaquaglio.telecomando.core.data.discovery.TvDiscovery
 import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingClientFactory
 import com.lucaquaglio.telecomando.core.data.pairing.DefaultPairingRepository
@@ -57,13 +61,24 @@ internal interface StoreModule {
     fun pairedTvs(impl: DataStorePairingStore): PairedTvs
 }
 
+/** Hilt bindings for finding TVs. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal interface DiscoveryModule {
+    @Binds
+    fun tvDiscovery(impl: NetworkTvDiscovery): TvDiscovery
+
+    @Binds
+    fun tvAnnouncements(impl: NetworkTvAnnouncements): TvAnnouncements
+
+    @Binds
+    fun lanScan(impl: SocketLanScan): LanScan
+}
+
 /** Hilt bindings for the data layer. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface DataModule {
-    @Binds
-    fun tvDiscovery(impl: NetworkTvDiscovery): TvDiscovery
-
     @Binds
     fun tvFinder(impl: NetworkTvFinder): TvFinder
 

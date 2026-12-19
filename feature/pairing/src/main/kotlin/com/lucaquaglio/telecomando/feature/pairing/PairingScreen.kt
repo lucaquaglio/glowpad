@@ -199,6 +199,7 @@ private fun TvList(state: PairingUiState, onSelect: (String) -> Unit, onSearchAg
 private fun DiscoveredTv.subtitle(): String = when {
     !supported -> stringResource(R.string.pairing_unsupported)
     source == DiscoverySource.Mdns -> stringResource(R.string.pairing_found_mdns, host)
+    source == DiscoverySource.Scan -> stringResource(R.string.pairing_found_mdns, host)
     source == DiscoverySource.Ssdp -> stringResource(R.string.pairing_found_ssdp, host)
     else -> stringResource(R.string.pairing_found_manual, host)
 }

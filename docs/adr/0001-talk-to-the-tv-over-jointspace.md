@@ -47,6 +47,10 @@ What the spike proved, for the work items that build on it. The Ambilight and se
 | `POST menuitems/settings/current` | Read brightness | Works, but see below | 82 ms |
 | `POST menuitems/settings/update` | Set brightness | Works, read back | 190 ms |
 
+Finding the TV can't rely on announcements alone. With the TV on cable, mDNS and SSDP questions sent to the whole network
+got no answer, from any device, while the TV answered the same questions at once when asked directly. So the app also
+tries port 1926 on every address of the phone's network.
+
 Keys sent: `Back`, `Home`, `CursorUp`, `CursorDown`, `VolumeUp`, `VolumeDown`, `Mute`, `ChannelStepUp`,
 `ChannelStepDown`, `Source` and `Standby`.
 
