@@ -43,11 +43,12 @@ again after larger changes to the screens, on an emulator (Android 13 or later, 
 ```bash
 python3 tools/fake-tv/fake_tv.py --pin 1234        # the recording pairs with this TV, at 10.0.2.2
 ./gradlew :app:generateReleaseBaselineProfile
-./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.lucaquaglio.telecomando.benchmark.StartupBenchmark
+./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.lucaquaglio.telecomando.benchmark.StartupBenchmark -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 ```
 
-Both install the release build on **every** connected device. Set `ANDROID_SERIAL` to choose one. Times from an emulator
-show differences between builds, not how fast a phone is.
+Both install the release build on **every** connected device, and recording deletes that build's data and pairings. Set
+`ANDROID_SERIAL` to choose one. On a phone leave out `suppressErrors`. Times from an emulator show differences between
+builds, not how fast a phone is.
 
 ## Workflow
 
