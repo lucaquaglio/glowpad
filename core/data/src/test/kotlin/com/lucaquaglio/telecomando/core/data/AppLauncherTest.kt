@@ -2,15 +2,21 @@ package com.lucaquaglio.telecomando.core.data
 
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
+import com.lucaquaglio.telecomando.core.data.remote.CommandQueue
 import com.lucaquaglio.telecomando.core.data.remote.ConnectionAppLauncher
+import com.lucaquaglio.telecomando.core.data.remote.ConnectionKeySender
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvEndpoint
+import com.lucaquaglio.telecomando.core.network.input.TvKey
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,6 +26,7 @@ class AppLauncherTest {
     private var launchStatus = HttpStatusCode.OK
     private var listStatus = HttpStatusCode.OK
     private var lists = 0
+    private var listDelayMillis = 0L
     private val launched = mutableListOf<String>()
 
     private fun client() = JointSpaceClient(
@@ -27,6 +34,7 @@ class AppLauncherTest {
         engine = MockEngine { request ->
             if (request.url.encodedPath.endsWith("applications")) {
                 lists++
+                delay(listDelayMillis)
                 val apps = installed.joinToString(",") {
                     val component = """{"packageName":"$it","className":"$it.Main"}"""
                     """{"label":"x","intent":{"component":$component,"action":"empty"}}"""
@@ -42,7 +50,8 @@ class AppLauncherTest {
     )
 
     private var current: JointSpaceClient? = client()
-    private val launcher = ConnectionAppLauncher { current }
+    private val commands = CommandQueue()
+    private val launcher = ConnectionAppLauncher(commands) { current }
 
     @Test
     fun `opens the app with the TV's own intent and keeps the list`() = runTest {
@@ -51,6 +60,16 @@ class AppLauncherTest {
         assertEquals(true, "\"className\":\"com.netflix.ninja.Main\"" in launched.first())
         assertEquals(2, launched.size)
         assertEquals(1, lists)
+    }
+
+    @Test
+    fun `Home tapped while the app list loads still arrives last`() = runTest {
+        listDelayMillis = 1_000
+        val keys = ConnectionKeySender(commands) { current }
+        listOf(async { launcher.launch(AppShortcut.Netflix) }, async { keys.press(TvKey.Home) }).awaitAll()
+        assertEquals(2, launched.size)
+        assertEquals(true, "com.netflix.ninja" in launched[0])
+        assertEquals("""{"key":"Home"}""", launched[1])
     }
 
     @Test

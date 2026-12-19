@@ -9,8 +9,6 @@ import com.lucaquaglio.telecomando.core.network.app.launch
 import com.lucaquaglio.telecomando.core.network.getOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** The apps with their own button on the remote, by the package they have on the TV. */
 enum class AppShortcut(internal val packageName: String) {
@@ -31,21 +29,24 @@ fun interface AppLauncher {
  * is slow to get, so it is kept for as long as the connection's client is the same.
  */
 @Singleton
-class ConnectionAppLauncher internal constructor(private val client: () -> JointSpaceClient?) : AppLauncher {
+class ConnectionAppLauncher internal constructor(
+    private val commands: CommandQueue,
+    private val client: () -> JointSpaceClient?,
+) : AppLauncher {
     @Inject
-    internal constructor(connection: TvConnection) : this(connection::client)
+    internal constructor(commands: CommandQueue, connection: TvConnection) : this(commands, connection::client)
 
-    private val lock = Mutex()
+    /** Only touched inside [commands], so by one launch at a time. */
     private var known: Pair<JointSpaceClient, List<TvApp>>? = null
 
-    override suspend fun launch(app: AppShortcut): AppLaunch = lock.withLock {
-        val tv = client() ?: return@withLock AppLaunch.Failed
+    override suspend fun launch(app: AppShortcut): AppLaunch = commands.inOrder {
+        val tv = client() ?: return@inOrder AppLaunch.Failed
         val kept = known?.takeIf { it.first === tv }?.second?.find(app)
         // Not in the kept list: ask again, it may have been installed since.
         val found = kept ?: run {
-            val apps = tv.applications().getOrNull() ?: return@withLock AppLaunch.Failed
+            val apps = tv.applications().getOrNull() ?: return@inOrder AppLaunch.Failed
             known = tv to apps
-            apps.find(app) ?: return@withLock AppLaunch.NotInstalled
+            apps.find(app) ?: return@inOrder AppLaunch.NotInstalled
         }
         if (tv.launch(found.intent) is TvResult.Success) {
             AppLaunch.Opened
