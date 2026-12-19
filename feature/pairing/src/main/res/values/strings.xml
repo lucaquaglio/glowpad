@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pairing_title">Connect your Philips TV</string>
+    <string name="pairing_subtitle">Your phone and TV need to be on the same Wi‑Fi network. Pick your TV, then enter the code shown on its screen.</string>
+    <string name="pairing_tvs_header">TVs on your network</string>
+    <string name="pairing_searching">Looking for TVs…</string>
+    <string name="pairing_none_found">No TV found yet. Check that the TV is on and on the same Wi‑Fi, or enter its IP address.</string>
+    <string name="pairing_search_again">Search again</string>
+    <string name="pairing_selected">Selected</string>
+    <string name="pairing_found_mdns">%1$s · found on the network</string>
+    <string name="pairing_found_ssdp">%1$s · found via UPnP</string>
+    <string name="pairing_found_manual">%1$s · added by IP address</string>
+    <string name="pairing_unsupported">Not an Android TV</string>
+    <string name="pairing_manual_label">TV\'s IP address</string>
+    <string name="pairing_manual_hint">For example 192.168.1.20</string>
+    <string name="pairing_manual_add">Add</string>
+    <string name="pairing_manual_not_found">No Philips Android TV answered at %1$s.</string>
+    <string name="pairing_manual_invalid">Enter an IP address like 192.168.1.20.</string>
+    <string name="pairing_continue">Continue</string>
+    <string name="pairing_permission_title">Allow access to your home network</string>
+    <string name="pairing_permission_body">The app talks to your TV over your Wi‑Fi. Android asks you to allow access to devices on your local network; nothing leaves your home.</string>
+    <string name="pairing_permission_allow">Allow</string>
+</resources>
