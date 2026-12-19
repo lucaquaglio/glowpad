@@ -35,6 +35,19 @@ class ContrastTest {
     }
 
     @Test
+    fun appShortcutLabelsPass() {
+        assertAa(TelecomandoColors.BrandLabel, TelecomandoColors.Netflix, "Netflix label")
+        assertAa(TelecomandoColors.BrandLabel, TelecomandoColors.YouTube, "YouTube label")
+        assertAa(TelecomandoColors.PrimeVideoText, TelecomandoColors.PrimeVideo, "Prime Video label")
+    }
+
+    @Test
+    fun okLabelKeepsContrastWhilePressed() {
+        val pressedOrange = androidx.compose.ui.graphics.lerp(TelecomandoColors.GlowOrange, Color.Black, 0.15f)
+        assertAa(TelecomandoColors.Ink, pressedOrange, "OK while pressed")
+    }
+
+    @Test
     fun darkTextPassesOnLightAndGlowButtons() {
         listOf(
             TelecomandoColors.Text,

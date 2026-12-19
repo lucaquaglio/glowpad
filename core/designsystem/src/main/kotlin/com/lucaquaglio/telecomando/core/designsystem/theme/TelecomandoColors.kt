@@ -31,8 +31,10 @@ object TelecomandoColors {
     val GlowAmber = Color(0xFFF5B95A)
 
     // App brand colours for shortcuts
+    // Labels on these use pure white: Netflix red 4.6:1, YouTube's darker red 5.9:1.
+    val BrandLabel = Color(0xFFFFFFFF)
     val Netflix = Color(0xFFE50914)
-    val YouTube = Color(0xFFFF0033)
+    val YouTube = Color(0xFFCC0000)
     val PrimeVideo = Color(0xFF1F9BDE)
     val PrimeVideoText = Color(0xFF0B1A26)
 

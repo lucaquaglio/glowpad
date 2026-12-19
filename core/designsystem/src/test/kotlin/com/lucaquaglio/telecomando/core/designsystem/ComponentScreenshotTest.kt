@@ -85,8 +85,8 @@ class ComponentScreenshotTest {
     fun buttonsAndTiles() = snap("buttons_tiles") {
         Column(Modifier.width(342.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("Netflix", TelecomandoColors.Netflix, TelecomandoColors.Text, {}, Modifier.weight(1f))
-                PillButton("YouTube", TelecomandoColors.YouTube, TelecomandoColors.Text, {}, Modifier.weight(1f))
+                PillButton("Netflix", TelecomandoColors.Netflix, TelecomandoColors.BrandLabel, {}, Modifier.weight(1f))
+                PillButton("YouTube", TelecomandoColors.YouTube, TelecomandoColors.BrandLabel, {}, Modifier.weight(1f))
                 PillButton("Prime Video", TelecomandoColors.PrimeVideo, TelecomandoColors.PrimeVideoText, {
                 }, Modifier.weight(1f))
             }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,12 +28,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 
 private const val PRESSED_SCALE = 0.96f
+private const val PRESSED_DARKEN = 0.15f
 
 /**
  * The basic remote key: a dark rounded surface with a hairline border that darkens and shrinks slightly while
@@ -51,13 +54,21 @@ fun RemoteKey(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (pressed) PRESSED_SCALE else 1f, label = "keyScale")
+    // Neutral keys use the mock's pressed surface; coloured keys (OK, apps) darken their own colour so the label
+    // keeps its contrast.
+    val pressedColor = when (containerColor) {
+        TelecomandoColors.Surface, Color.Transparent -> TelecomandoColors.SurfacePressed
+        else -> lerp(containerColor, Color.Black, PRESSED_DARKEN)
+    }
     Box(
         modifier = modifier
             .scale(scale)
             .clip(shape)
-            .background(if (pressed) TelecomandoColors.SurfacePressed else containerColor)
-            .border(1.dp, borderColor, shape)
+            .background(if (pressed) pressedColor else containerColor)
+            // Keyboard and D-pad users see a light ring on the focused key.
+            .border(if (focused) 2.dp else 1.dp, if (focused) TelecomandoColors.Text else borderColor, shape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
