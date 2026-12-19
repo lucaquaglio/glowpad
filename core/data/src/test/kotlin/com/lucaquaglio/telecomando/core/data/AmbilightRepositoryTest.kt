@@ -123,6 +123,7 @@ class AmbilightRepositoryTest {
         assertNull(ambilight.brightness())
         assertFalse(ambilight.setBrightness(3))
         assertEquals(5, brightness)
+        assertEquals(1, requests.count { it == "GET menuitems/settings/structure" })
     }
 
     @Test
@@ -130,6 +131,7 @@ class AmbilightRepositoryTest {
         status = HttpStatusCode.InternalServerError
         assertNoAnswer()
         status = HttpStatusCode.OK
+        assertEquals("a failed lookup is tried again", 5, ambilight.brightness())
         current = null
         assertNoAnswer()
     }

@@ -42,9 +42,9 @@ class ConnectionAmbilightRepository internal constructor(
     @Inject
     internal constructor(commands: CommandQueue, connection: TvConnection) : this(commands, connection::client)
 
-    /** The brightness setting's id on the TV behind that client. Looking it up twice is harmless. */
+    /** The brightness setting's id on that client's TV, null if it has none. Looking it up twice is harmless. */
     @Volatile
-    private var brightnessNode: Pair<JointSpaceClient, Int>? = null
+    private var brightnessNode: Pair<JointSpaceClient, Int?>? = null
 
     override suspend fun mode(): AmbilightMode? = client()?.mode()
 
@@ -81,6 +81,12 @@ class ConnectionAmbilightRepository internal constructor(
 
     private suspend fun JointSpaceClient.mode() = ambilightConfiguration().getOrNull()?.toMode()
 
-    private suspend fun JointSpaceClient.brightnessNode(): Int? = brightnessNode?.takeIf { it.first === this }?.second
-        ?: settingNode("ambilight_brightness").getOrNull()?.also { brightnessNode = this to it }
+    private suspend fun JointSpaceClient.brightnessNode(): Int? {
+        val kept = brightnessNode?.takeIf { it.first === this }
+        if (kept != null) return kept.second
+        // "No such setting" is kept too; only a failed lookup is tried again.
+        val lookup = settingNode("ambilight_brightness")
+        if (lookup is TvResult.Success) brightnessNode = this to lookup.value
+        return lookup.getOrNull()
+    }
 }
