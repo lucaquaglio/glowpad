@@ -1,4 +1,4 @@
-# Telecomando OLED
+# Glowpad
 
 A native Android app to control the **Philips 65OLED803** TV (4K OLED, Android TV, 3-sided Ambilight) over Wi-Fi.
 

@@ -4,13 +4,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Ambilight glow: orange left, cyan right, violet top -->
-    <path android:fillColor="#99FF7A3D" android:pathData="M24,40h10v28h-10z" />
-    <path android:fillColor="#992EC5D3" android:pathData="M74,40h10v28h-10z" />
-    <path android:fillColor="#889B5CFF" android:pathData="M34,30h40v8h-40z" />
-    <!-- Screen -->
-    <path android:fillColor="#FF0A090D" android:strokeColor="#FFF2EFF7" android:strokeWidth="2"
-        android:pathData="M32,38h44v32h-44z" />
-    <!-- Stand -->
-    <path android:fillColor="#FFF2EFF7" android:pathData="M46,74h16v3h-16z" />
+    <!-- The remote's arrows, lit on three sides like Ambilight, with OK in the middle -->
+    <path
+        android:pathData="M35.48,68.47A23.5,23.5 0 0 1 35.48,39.53"
+        android:strokeWidth="13"
+        android:strokeColor="#FFFF7A3D" />
+    <path
+        android:pathData="M39.53,35.48A23.5,23.5 0 0 1 68.47,35.48"
+        android:strokeWidth="13"
+        android:strokeColor="#FF9B5CFF" />
+    <path
+        android:pathData="M72.52,39.53A23.5,23.5 0 0 1 72.52,68.47"
+        android:strokeWidth="13"
+        android:strokeColor="#FF2EC5D3" />
+    <path
+        android:pathData="M68.47,72.52A23.5,23.5 0 0 1 39.53,72.52"
+        android:strokeWidth="13"
+        android:strokeColor="#FF4A4558" />
+    <path
+        android:fillColor="#FFF2EFF7"
+        android:pathData="M54,45a9,9 0 1 1 0,18a9,9 0 1 1 0,-18z" />
 </vector>

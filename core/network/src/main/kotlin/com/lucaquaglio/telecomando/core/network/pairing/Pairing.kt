@@ -16,7 +16,7 @@ data class PairingDevice(
     @SerialName("device_name") val deviceName: String,
     @SerialName("device_os") val deviceOs: String = "Android",
     @SerialName("app_id") val appId: String = "com.lucaquaglio.telecomando",
-    @SerialName("app_name") val appName: String = "Telecomando",
+    @SerialName("app_name") val appName: String = "Glowpad",
     @SerialName("type") val type: String = "native",
 )
 
