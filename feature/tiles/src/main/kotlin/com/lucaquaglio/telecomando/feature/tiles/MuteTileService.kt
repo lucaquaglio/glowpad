@@ -1,37 +1,30 @@
 package com.lucaquaglio.telecomando.feature.tiles
 
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
-import com.lucaquaglio.telecomando.core.data.remote.KeySender
+import com.lucaquaglio.telecomando.core.data.remote.TvKeySenders
 import com.lucaquaglio.telecomando.core.data.remote.TvLiveValues
+import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Mutes the TV, or gives it its sound back. */
 @AndroidEntryPoint
 class MuteTileService : TvTileService() {
     @Inject lateinit var live: TvLiveValues
 
-    @Inject lateinit var keys: KeySender
+    @Inject lateinit var keys: TvKeySenders
 
     override fun looks(): Flow<TileLook> =
         combine(connection.state, live.values, access.granted) { state, values, granted ->
             muteLook(state, values.volume?.muted, granted)
         }
 
-    override suspend fun onTap() {
-        // The tap may be what started the app: wait for the TV's first answer.
-        withTimeoutOrNull(FIRST_ANSWER) { connection.state.first { it is ConnectionState.Connected } } ?: return
-        keys.press(TvKey.Mute)
+    override suspend fun onTap(tv: PairedTv, state: ConnectionState) {
+        if (state !is ConnectionState.Connected) return
+        keys.of(tv).press(TvKey.Mute)
         live.refresh()
-    }
-
-    private companion object {
-        val FIRST_ANSWER = 5.seconds
     }
 }

@@ -4,11 +4,14 @@ import android.os.Build
 import android.service.quicksettings.TileService
 import com.lucaquaglio.telecomando.core.data.connection.BackgroundAccess
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
+import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.connection.TvConnection
+import com.lucaquaglio.telecomando.core.model.PairedTv
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -31,7 +34,8 @@ abstract class TvTileService : TileService() {
 
     internal abstract fun looks(): Flow<TileLook>
 
-    protected abstract suspend fun onTap()
+    /** [state] is what [tv], the one in use when the tile was tapped, has just answered: connected or in standby. */
+    protected abstract suspend fun onTap(tv: PairedTv, state: ConnectionState)
 
     override fun onStartListening() {
         following?.cancel()
@@ -48,10 +52,11 @@ abstract class TvTileService : TileService() {
     }
 
     override fun onClick() {
+        val tapped = scope.async { connection.selected() }
         scope.launch {
             access.request {
-                connection.retry()
-                onTap()
+                val tv = tapped.await() ?: return@request
+                connection.check(tv)?.let { onTap(tv, it) }
             }
         }
     }

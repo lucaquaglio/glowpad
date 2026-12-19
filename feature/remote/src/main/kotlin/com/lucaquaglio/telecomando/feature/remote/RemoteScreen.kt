@@ -60,7 +60,6 @@ import com.lucaquaglio.telecomando.core.designsystem.component.TextKey
 import com.lucaquaglio.telecomando.core.designsystem.component.TvPreview
 import com.lucaquaglio.telecomando.core.designsystem.icon.TelecomandoIcons
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
-import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 
 /**
@@ -403,17 +402,6 @@ fun RemoteHeader(connection: ConnectionState, modifier: Modifier = Modifier) {
         }
     }
 }
-
-private val ConnectionState.tv: PairedTv?
-    get() = when (this) {
-        ConnectionState.NoTv -> null
-        is ConnectionState.Connecting -> tv
-        is ConnectionState.Connected -> tv
-        is ConnectionState.Standby -> tv
-        is ConnectionState.Offline -> tv
-        is ConnectionState.Unauthorized -> tv
-        is ConnectionState.CertificateChanged -> tv
-    }
 
 @Composable
 private fun ConnectionState.status(): Pair<String, Color> = when (this) {

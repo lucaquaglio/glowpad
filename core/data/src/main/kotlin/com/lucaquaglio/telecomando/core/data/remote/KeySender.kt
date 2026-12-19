@@ -1,6 +1,7 @@
 package com.lucaquaglio.telecomando.core.data.remote
 
 import com.lucaquaglio.telecomando.core.data.connection.TvConnection
+import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
@@ -37,4 +38,17 @@ class ConnectionKeySender internal constructor(
     private companion object {
         val channelKeys = setOf(TvKey.ChannelUp, TvKey.ChannelDown)
     }
+}
+
+/**
+ * Sends keys to one TV only, in the same queue as all the others. For a tap that has to wait for the TV to answer:
+ * if the user switches to another TV meanwhile, the key is dropped.
+ */
+@Singleton
+class TvKeySenders @Inject internal constructor(
+    private val commands: CommandQueue,
+    private val inputs: ConnectionInputSelector,
+    private val connection: TvConnection,
+) {
+    fun of(tv: PairedTv): KeySender = ConnectionKeySender(commands, inputs::leaveHdmi) { connection.client(tv) }
 }

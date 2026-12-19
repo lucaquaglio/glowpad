@@ -7,8 +7,8 @@ import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,22 +17,22 @@ import org.junit.Test
 class TvPowerTest {
     private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
     private val connection = MutableStateFlow<ConnectionState>(ConnectionState.NoTv)
-    private val power = TvPower(connection)
     private val pressed = mutableListOf<TvKey>()
     private val press: suspend (TvKey) -> TvResult<Unit> = {
         pressed += it
         TvResult.Success(Unit)
     }
 
+    private fun TestScope.power() = TvPower(connection, backgroundScope)
+
     @Test
-    fun `a tap from outside the app waits until the TV has said how it is`() = runTest {
-        launch { power.toggleOnceKnown(press) }
-        advanceTimeBy(500)
-        connection.value = ConnectionState.Connecting(tv)
-        advanceTimeBy(500)
-        assertEquals(emptyList<TvKey>(), pressed)
+    fun `taps count as one while the TV switches`() = runTest {
+        val power = power()
         connection.value = ConnectionState.Connected(tv)
-        runCurrent()
+        repeat(2) {
+            launch { power.toggle(press = press) }
+            runCurrent()
+        }
         assertEquals(listOf(TvKey.Standby), pressed)
         assertEquals(true, power.switching.value)
         connection.value = ConnectionState.Standby(tv)
@@ -41,22 +41,32 @@ class TvPowerTest {
     }
 
     @Test
-    fun `a tap from outside the app is dropped if the TV doesn't answer`() = runTest {
-        launch { power.toggleOnceKnown(press) }
-        advanceTimeBy(5_100)
-        // Back much later: the TV must not switch by itself.
+    fun `another TV's state doesn't mean that this one has switched`() = runTest {
+        val power = power()
         connection.value = ConnectionState.Connected(tv)
-        advanceUntilIdle()
-        assertEquals(emptyList<TvKey>(), pressed)
+        launch { power.toggle(press = press) }
+        runCurrent()
+        connection.value = ConnectionState.Standby(tv.copy(deviceId = "other"))
+        runCurrent()
+        assertEquals(true, power.switching.value)
+        connection.value = ConnectionState.Standby(tv)
+        runCurrent()
+        assertEquals(false, power.switching.value)
     }
 
     @Test
-    fun `taps from the app and from outside count as one while the TV switches`() = runTest {
+    fun `leaving the screen doesn't let a second tap undo the first`() = runTest {
+        val power = power()
         connection.value = ConnectionState.Connected(tv)
-        launch { power.toggle(press) }
+        val screen = launch { power.toggle(press = press) }
         runCurrent()
-        launch { power.toggleOnceKnown(press) }
+        screen.cancel()
+        runCurrent()
+        launch { power.toggle(press = press) }
         runCurrent()
         assertEquals(listOf(TvKey.Standby), pressed)
+        // The TV never says: taps work again after ten seconds.
+        advanceTimeBy(10_100)
+        assertEquals(false, power.switching.value)
     }
 }

@@ -101,7 +101,7 @@ class RemoteViewModel internal constructor(
 
     /** Off, or on from standby; ignored while the TV is still switching. */
     fun togglePower() {
-        viewModelScope.launch { power.toggle(::send) }
+        viewModelScope.launch { power.toggle(press = ::send) }
     }
 
     /**
