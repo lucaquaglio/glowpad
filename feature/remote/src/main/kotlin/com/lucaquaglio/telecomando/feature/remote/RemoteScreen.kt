@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,7 +51,19 @@ import com.lucaquaglio.telecomando.core.network.input.TvKey
 fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewModel()) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
-    RemoteContent(connection = connection, feedback = feedback, onKey = viewModel::press, onPairAgain = onPairAgain)
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(viewModel, haptics) {
+        viewModel.failures.collect { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
+    }
+    val network = rememberLocalNetworkPermission()
+    RemoteContent(
+        connection = connection,
+        feedback = feedback,
+        onKey = viewModel::press,
+        onPairAgain = onPairAgain,
+        hasNetworkPermission = network.granted,
+        onRequestPermission = network.request,
+    )
 }
 
 /** The remote screen: header, mini TV, the last key's outcome, and the navigation keys. */
@@ -61,16 +74,15 @@ fun RemoteContent(
     onKey: (TvKey) -> Unit,
     onPairAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    hasNetworkPermission: Boolean = true,
+    onRequestPermission: () -> Unit = {},
 ) {
     val awake = connection is ConnectionState.Connected
     val haptics = LocalHapticFeedback.current
-    // A light tick on every tap, like a real key; a distinct buzz when the TV didn't get it.
+    // A light tick on every tap, like a real key; RemoteScreen adds a distinct buzz when the TV didn't get it.
     val press: (TvKey) -> Unit = { key ->
         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
         onKey(key)
-    }
-    LaunchedEffect(feedback?.id) {
-        if (feedback?.sent == false) haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
     Column(
         modifier = modifier
@@ -92,17 +104,41 @@ fun RemoteContent(
             )
             FeedbackLine(feedback)
         }
-        if (connection is ConnectionState.Unauthorized || connection is ConnectionState.CertificateChanged) {
-            Text(
-                stringResource(R.string.remote_repair_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TelecomandoColors.TextMuted,
+        when {
+            !hasNetworkPermission -> Prompt(
+                body = stringResource(R.string.remote_permission_body),
+                action = stringResource(R.string.remote_permission_allow),
+                onAction = onRequestPermission,
             )
-            PrimaryButton(stringResource(R.string.remote_repair), onPairAgain)
-        } else {
-            NavigationKeys(enabled = awake, onKey = press)
+            connection is ConnectionState.Unauthorized -> Prompt(
+                body = stringResource(R.string.remote_repair_body),
+                action = stringResource(R.string.remote_repair),
+                onAction = onPairAgain,
+            )
+            connection is ConnectionState.CertificateChanged -> Prompt(
+                body = stringResource(R.string.remote_certificate_body),
+                action = stringResource(R.string.remote_repair),
+                onAction = onPairAgain,
+            )
+            else -> {
+                if (connection is ConnectionState.Offline) {
+                    Prompt(
+                        body = stringResource(R.string.remote_offline_body),
+                        action = stringResource(R.string.remote_find_again),
+                        onAction = onPairAgain,
+                    )
+                }
+                NavigationKeys(enabled = awake, onKey = press)
+            }
         }
     }
+}
+
+/** What's wrong and the one thing that fixes it. */
+@Composable
+private fun Prompt(body: String, action: String, onAction: () -> Unit) {
+    Text(body, style = MaterialTheme.typography.bodyMedium, color = TelecomandoColors.TextMuted)
+    PrimaryButton(action, onAction)
 }
 
 @Composable
@@ -151,15 +187,18 @@ private fun FeedbackLine(feedback: KeyFeedback?) {
         feedback.sent -> stringResource(R.string.remote_feedback_sent, stringResource(feedback.key.label()))
         else -> stringResource(R.string.remote_feedback_failed, stringResource(feedback.key.label()))
     }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (feedback?.sent == false) MaterialTheme.colorScheme.error else TelecomandoColors.TextMuted,
-        modifier = Modifier
-            .heightIn(min = 18.dp)
-            .testTag("feedback")
-            .semantics { if (feedback?.sent == false) liveRegion = LiveRegionMode.Polite },
-    )
+    // A new node per press: TalkBack announces a second failure of the same key even though the text is the same.
+    key(feedback?.id) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (feedback?.sent == false) MaterialTheme.colorScheme.error else TelecomandoColors.TextMuted,
+            modifier = Modifier
+                .heightIn(min = 18.dp)
+                .testTag("feedback")
+                .semantics { if (feedback?.sent == false) liveRegion = LiveRegionMode.Polite },
+        )
+    }
 }
 
 @StringRes

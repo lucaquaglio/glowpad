@@ -19,11 +19,17 @@ import org.robolectric.annotation.GraphicsMode
 class RemoteScreenshotTest {
     private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
 
-    private fun snap(name: String, state: ConnectionState, feedback: KeyFeedback? = null) =
+    private fun snap(name: String, state: ConnectionState, feedback: KeyFeedback? = null, allowed: Boolean = true) =
         captureRoboImage("src/test/screenshots/$name.png") {
             TelecomandoTheme {
                 Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
-                    RemoteContent(connection = state, feedback = feedback, onKey = {}, onPairAgain = {})
+                    RemoteContent(
+                        connection = state,
+                        feedback = feedback,
+                        onKey = {},
+                        onPairAgain = {},
+                        hasNetworkPermission = allowed,
+                    )
                 }
             }
         }
@@ -39,4 +45,13 @@ class RemoteScreenshotTest {
 
     @Test
     fun unauthorized() = snap("remote_unauthorized", ConnectionState.Unauthorized(tv))
+
+    @Test
+    fun certificateChanged() = snap("remote_certificate_changed", ConnectionState.CertificateChanged(tv))
+
+    @Test
+    fun offline() = snap("remote_offline", ConnectionState.Offline(tv))
+
+    @Test
+    fun noNetworkPermission() = snap("remote_no_permission", ConnectionState.Offline(tv), allowed = false)
 }

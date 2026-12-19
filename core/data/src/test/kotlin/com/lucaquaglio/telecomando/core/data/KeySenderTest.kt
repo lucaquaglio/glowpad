@@ -10,6 +10,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -19,14 +20,14 @@ import org.junit.Test
 
 class KeySenderTest {
     private val received = mutableListOf<String>()
+    private val started = AtomicInteger()
 
     private fun client(status: HttpStatusCode = HttpStatusCode.OK) = JointSpaceClient(
         endpoint = TvEndpoint("192.168.1.20"),
         engine = MockEngine { request ->
-            val body = request.body.toByteArray().decodeToString()
-            // The first key is the slowest, so a sender that didn't keep order would let the others overtake it.
-            if (received.isEmpty()) delay(100)
-            received += body
+            // Only the first key is slow, so a sender that didn't wait for it would let the others overtake it.
+            if (started.getAndIncrement() == 0) delay(100)
+            received += request.body.toByteArray().decodeToString()
             respond("", status)
         },
         credentials = { null },

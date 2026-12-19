@@ -8,6 +8,11 @@
     <string name="remote_status_certificate">TV identity changed</string>
     <string name="remote_status_description">%1$s, %2$s</string>
     <string name="remote_repair_body">The TV no longer accepts this phone. Pair again to keep using the remote.</string>
+    <string name="remote_certificate_body">The TV at this address shows a different identity from the one you paired with. This happens after a factory reset, or if another device took its address. Pair again only if you recognise and trust this TV.</string>
+    <string name="remote_offline_body">Check that the TV is on and on the same Wi‑Fi. If its address changed, find it again.</string>
+    <string name="remote_find_again">Find the TV again</string>
+    <string name="remote_permission_body">The app can\'t reach your TV because Android is blocking access to your local network. Allow it to use the remote.</string>
+    <string name="remote_permission_allow">Allow</string>
     <string name="remote_repair">Pair again</string>
     <string name="remote_feedback_sent">Sent: %1$s</string>
     <string name="remote_feedback_failed">%1$s didn\'t reach the TV</string>
