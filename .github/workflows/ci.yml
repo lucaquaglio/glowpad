@@ -31,20 +31,27 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Style and static analysis
-        run: ./gradlew ktlintCheck detekt
+      # One Gradle invocation: tests run once (verifyRoborazziDebug reuses testDebugUnitTest
+      # instead of re-running it), Gradle starts once, and independent tasks run in parallel.
+      # --max-workers=4 uses all cores of the GitHub runner; gradle.properties keeps 2 for
+      # smaller machines. --continue reports every failing check, not just the first.
+      - name: Lint, test, screenshot tests and assemble
+        run: >-
+          ./gradlew --continue --max-workers=4
+          ktlintCheck detekt
+          testDebugUnitTest :core:model:test :core:network:test
+          verifyRoborazziDebug
+          lintDebug
+          :app:assembleDebug
 
-      - name: Unit and Robolectric tests
-        run: ./gradlew testDebugUnitTest :core:model:test :core:network:test
-
-      - name: Screenshot tests (Roborazzi)
-        run: ./gradlew verifyRoborazziDebug
-
-      - name: Android Lint
-        run: ./gradlew lintDebug
-
-      - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug
+      # Test results are small: keep them on every run, so slow tests can be spotted.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: "**/build/test-results/**/*.xml"
+          retention-days: 7
 
       - name: Upload reports
         if: failure()
