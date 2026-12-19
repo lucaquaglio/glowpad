@@ -4,6 +4,7 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionScope
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.connection.TvConnection
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
+import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.audio.TvVolume
 import com.lucaquaglio.telecomando.core.network.audio.volume
 import com.lucaquaglio.telecomando.core.network.channel.TvChannel
@@ -62,7 +63,8 @@ class TvLiveValues internal constructor(
             // A failed read keeps the last value: if the TV is really gone, the connection state says so.
             client()?.volume()?.getOrNull()?.let { last = last.copy(volume = it) }
             emit(last)
-            client()?.currentChannel()?.getOrNull()?.let { last = last.copy(channel = it) }
+            // Unlike a failed read, an answer without a channel clears it.
+            (client()?.currentChannel() as? TvResult.Success)?.let { last = last.copy(channel = it.value) }
             emit(last)
             withTimeoutOrNull(INTERVAL) { refreshes.receive() }
         }

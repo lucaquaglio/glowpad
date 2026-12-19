@@ -29,7 +29,7 @@ class TvLiveValuesTest {
     private val connection = MutableStateFlow<ConnectionState>(ConnectionState.Connected(tv))
 
     private var volume = 12
-    private var channel = 1
+    private var channel: Int? = 1
     private var status = HttpStatusCode.OK
     private var calls = 0
 
@@ -45,6 +45,8 @@ class TvLiveValuesTest {
                     calls++
                     val body = if (request.url.encodedPath.endsWith("audio/volume")) {
                         """{"muted":false,"current":$volume,"min":0,"max":60}"""
+                    } else if (channel == null) {
+                        "{}"
                     } else {
                         """{"channel":{"ccid":1,"preset":"$channel","name":"Rai $channel"}}"""
                     }
@@ -99,6 +101,14 @@ class TvLiveValuesTest {
         status = HttpStatusCode.InternalServerError
         advanceTimeBy(1_100)
         assertEquals(values(volume = 12, channel = 1), live.values.value)
+    }
+
+    @Test
+    fun `an answer without a channel clears it`() = runTest {
+        val live = live()
+        channel = null
+        advanceTimeBy(1_100)
+        assertEquals(LiveValues(TvVolume(12), channel = null), live.values.value)
     }
 
     @Test
