@@ -113,6 +113,7 @@ class BackgroundAccessService : Service() {
 
     override fun onDestroy() {
         ending?.cancel()
+        access.running.value = false
         super.onDestroy()
     }
 

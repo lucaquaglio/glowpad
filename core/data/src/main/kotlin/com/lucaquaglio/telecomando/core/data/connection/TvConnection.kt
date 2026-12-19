@@ -10,6 +10,7 @@ import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.power.PowerState
 import com.lucaquaglio.telecomando.core.network.power.powerState
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
@@ -20,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
@@ -36,36 +38,30 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** How the app sees the current TV right now. */
 sealed interface ConnectionState {
+    val tv: PairedTv?
+
     /** No TV paired yet. */
-    data object NoTv : ConnectionState
+    data object NoTv : ConnectionState {
+        override val tv = null
+    }
 
     /** A paired TV whose state isn't known yet (first check under way). */
-    data class Connecting(val tv: PairedTv) : ConnectionState
+    data class Connecting(override val tv: PairedTv) : ConnectionState
 
-    data class Connected(val tv: PairedTv) : ConnectionState
+    data class Connected(override val tv: PairedTv) : ConnectionState
 
     /** Screen off but reachable: it can be woken with the power key. */
-    data class Standby(val tv: PairedTv) : ConnectionState
+    data class Standby(override val tv: PairedTv) : ConnectionState
 
     /** Nothing answers: deep standby, off the Wi-Fi, or a new IP address. Retried with backoff. */
-    data class Offline(val tv: PairedTv) : ConnectionState
+    data class Offline(override val tv: PairedTv) : ConnectionState
 
     /** The TV no longer accepts our credentials (pairing removed on the TV): pair again. */
-    data class Unauthorized(val tv: PairedTv) : ConnectionState
+    data class Unauthorized(override val tv: PairedTv) : ConnectionState
 
     /** The TV shows a different certificate from the one seen at pairing: pair again to trust it. */
-    data class CertificateChanged(val tv: PairedTv) : ConnectionState
+    data class CertificateChanged(override val tv: PairedTv) : ConnectionState
 }
-
-/**
- * For a tap made outside the app, where nothing may have been watching the TV: waits until it says whether it's on.
- * Null if it doesn't within five seconds.
- */
-suspend fun Flow<ConnectionState>.firstAnswer(): ConnectionState? = withTimeoutOrNull(FIRST_ANSWER) {
-    first { it is ConnectionState.Connected || it is ConnectionState.Standby }
-}
-
-private val FIRST_ANSWER = 5.seconds
 
 private fun ConnectionState.named(name: String): ConnectionState = when (this) {
     ConnectionState.NoTv -> this
@@ -75,6 +71,11 @@ private fun ConnectionState.named(name: String): ConnectionState = when (this) {
     is ConnectionState.Offline -> copy(tv = tv.copy(name = name))
     is ConnectionState.Unauthorized -> copy(tv = tv.copy(name = name))
     is ConnectionState.CertificateChanged -> copy(tv = tv.copy(name = name))
+}
+
+/** What a TV said to a poll that started after [asked] calls of [TvConnection.check]. */
+private data class Answer(val state: ConnectionState, val asked: Int) {
+    fun isShownBy(shown: ConnectionState) = shown::class == state::class && shown.tv?.id == state.tv?.id
 }
 
 /** What a connection depends on: everything but the name. */
@@ -102,7 +103,7 @@ internal class DefaultTvClientFactory @Inject constructor() : TvClientFactory {
  */
 @Singleton
 class TvConnection internal constructor(
-    store: PairingStore,
+    private val store: PairingStore,
     private val clients: TvClientFactory,
     private val finder: TvFinder,
     scope: CoroutineScope,
@@ -117,6 +118,8 @@ class TvConnection internal constructor(
     ) : this(store, clients, finder, scope, HEARTBEAT)
 
     private val retries = Channel<Unit>(Channel.CONFLATED)
+    private val asks = AtomicInteger()
+    private val answers = MutableStateFlow<Answer?>(null)
 
     @Volatile private var current: Pair<PairedTv, JointSpaceClient>? = null
 
@@ -124,6 +127,7 @@ class TvConnection internal constructor(
         .distinctUntilChanged { old, new -> old?.link() == new?.link() }
         .flatMapLatest { tv ->
             if (tv == null) {
+                current?.let { (forgotten, _) -> discard(forgotten) }
                 flowOf(ConnectionState.NoTv)
             } else {
                 val names = store.currentTv.filter { it?.link() == tv.link() }.map { it?.name ?: tv.name }
@@ -136,6 +140,27 @@ class TvConnection internal constructor(
     /** The client for the current TV, or null when none is paired. Commands go through this. */
     fun client(): JointSpaceClient? = current?.second
 
+    /** The client for [tv], or null once it's no longer the current TV. */
+    fun client(tv: PairedTv): JointSpaceClient? = current?.takeIf { it.first.id == tv.id }?.second
+
+    /** The TV in use as the phone has it stored, also when nothing observes [state]. */
+    suspend fun selected(): PairedTv? = store.currentTv.first()
+
+    /**
+     * For a tap made outside the app: asks [tv] how it is now, because [state] may be from the last time the app was
+     * used. Returns [ConnectionState.Connected] or [ConnectionState.Standby], which [state] then shows too, or null if
+     * the TV doesn't answer within [ANSWER_TIMEOUT] or is no longer the current one.
+     */
+    suspend fun check(tv: PairedTv): ConnectionState? {
+        val asked = asks.incrementAndGet()
+        retry()
+        return withTimeoutOrNull(ANSWER_TIMEOUT) {
+            combine(state, answers) { shown, answer ->
+                shown.takeIf { answer != null && answer.asked >= asked && answer.isShownBy(it) }
+            }.first { (it is ConnectionState.Connected || it is ConnectionState.Standby) && it.tv?.id == tv.id }
+        }
+    }
+
     /** Checks an offline TV again now instead of after the backoff, because the phone may be able to reach it again. */
     fun retry() {
         retries.trySend(Unit)
@@ -147,8 +172,10 @@ class TvConnection internal constructor(
         var misses = 0
         var search: Job? = null
         while (true) {
+            val asked = asks.get()
             val next = poll(tv)
             send(next)
+            answers.value = Answer(next, asked)
             failures = if (next is ConnectionState.Offline) failures + 1 else 0
             // Another TV at this address means that this one has moved.
             val missing = next is ConnectionState.Offline || next is ConnectionState.CertificateChanged
@@ -215,6 +242,7 @@ class TvConnection internal constructor(
     companion object {
         val HEARTBEAT = 1.seconds
         val MAX_BACKOFF = 8.seconds
+        val ANSWER_TIMEOUT = 5.seconds
 
         /** One lost heartbeat is usually the Wi-Fi, not a new address. */
         const val FAILURES_BEFORE_SEARCH = 2
