@@ -10,6 +10,7 @@ import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.KeySender
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.data.remote.TvLiveValues
+import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -69,21 +70,26 @@ class RemoteViewModel internal constructor(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { send(key) }
     }
 
-    /** True if the TV took the key. */
-    private suspend fun send(key: TvKey): Boolean {
+    private suspend fun send(key: TvKey): TvResult<Unit> {
         val id = ++presses
         pending++
-        val sent = keys.press(key) is TvResult.Success
-        pending--
-        _feedback.value = KeyFeedback(key, sent, id)
-        if (!sent) _failures.send(Unit)
-        if (sent && key in changesLiveValues) refreshLive()
-        return sent
+        var result: TvResult<Unit> = TvResult.Failure(TvError.Timeout)
+        try {
+            result = keys.press(key)
+        } finally {
+            // Also when the power deadline cancels a key that is still waiting its turn.
+            pending--
+            val sent = result is TvResult.Success
+            _feedback.value = KeyFeedback(key, sent, id)
+            if (!sent) _failures.trySend(Unit)
+            if (sent && key in changesLiveValues) refreshLive()
+        }
+        return result
     }
 
     /**
-     * Off, or on from standby. Both are the same toggle key, so taps are ignored until the TV reports the change:
-     * a second one would undo the first.
+     * Off, or on from standby. Both are the same toggle key, so taps are ignored until the TV reports the change,
+     * or for [POWER_TIMEOUT] from the tap: a second one would undo the first.
      */
     fun togglePower() {
         val wasOn = when (connection.value) {
@@ -93,12 +99,17 @@ class RemoteViewModel internal constructor(
         }
         if (!_switchingPower.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
-            if (send(TvKey.Standby)) {
+            try {
                 withTimeoutOrNull(POWER_TIMEOUT) {
-                    connection.first { if (wasOn) it is ConnectionState.Standby else it is ConnectionState.Connected }
+                    if (!send(TvKey.Standby).isRefusal()) {
+                        connection.first {
+                            if (wasOn) it is ConnectionState.Standby else it is ConnectionState.Connected
+                        }
+                    }
                 }
+            } finally {
+                _switchingPower.value = false
             }
-            _switchingPower.value = false
         }
     }
 
@@ -118,6 +129,10 @@ class RemoteViewModel internal constructor(
             if (!feedback.sent) _failures.send(Unit)
         }
     }
+
+    /** The TV certainly didn't act. After a timeout or a lost connection, it may have got the key all the same. */
+    private fun TvResult<Unit>.isRefusal(): Boolean = this is TvResult.Failure &&
+        (error is TvError.Http || error == TvError.Unauthorized || error == TvError.CertificateMismatch)
 
     internal companion object {
         val POWER_TIMEOUT = 10.seconds
