@@ -8,8 +8,6 @@ import com.lucaquaglio.telecomando.core.network.input.TvKey
 import com.lucaquaglio.telecomando.core.network.input.press
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** Sends remote keys to the current TV. */
 fun interface KeySender {
@@ -21,14 +19,15 @@ fun interface KeySender {
  * three times, not race each other. Goes through [TvConnection]'s client, so it reuses its pinned TLS connection.
  */
 @Singleton
-class ConnectionKeySender internal constructor(private val client: () -> JointSpaceClient?) : KeySender {
+class ConnectionKeySender internal constructor(
+    private val commands: CommandQueue,
+    private val client: () -> JointSpaceClient?,
+) : KeySender {
     @Inject
-    internal constructor(connection: TvConnection) : this(connection::client)
+    internal constructor(commands: CommandQueue, connection: TvConnection) : this(commands, connection::client)
 
-    private val order = Mutex()
-
-    override suspend fun press(key: TvKey): TvResult<Unit> = order.withLock {
-        val current = client() ?: return@withLock TvResult.Failure(TvError.Offline)
+    override suspend fun press(key: TvKey): TvResult<Unit> = commands.inOrder {
+        val current = client() ?: return@inOrder TvResult.Failure(TvError.Offline)
         current.press(key)
     }
 }

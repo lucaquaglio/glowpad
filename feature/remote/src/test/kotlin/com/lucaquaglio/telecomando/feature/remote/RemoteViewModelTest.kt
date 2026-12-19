@@ -1,6 +1,8 @@
 package com.lucaquaglio.telecomando.feature.remote
 
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
+import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
@@ -25,8 +27,10 @@ class RemoteViewModelTest {
     private var result: TvResult<Unit> = TvResult.Success(Unit)
     private var refreshes = 0
     private var sent = 0
+    private var appResult = AppLaunch.Opened
     private val viewModel by lazy {
-        RemoteViewModel(MutableStateFlow(ConnectionState.NoTv), MutableStateFlow(LiveValues()), { refreshes++ }) {
+        val connection = MutableStateFlow(ConnectionState.NoTv)
+        RemoteViewModel(connection, MutableStateFlow(LiveValues()), { refreshes++ }, { appResult }) {
             delay(100)
             sent++
             result
@@ -55,6 +59,17 @@ class RemoteViewModelTest {
         // After a rotation the last outcome is still shown, but there is nothing left to buzz.
         assertEquals(0, collectFailures())
         assertEquals(KeyFeedback(TvKey.Ok, sent = false, id = 2), viewModel.feedback.value)
+    }
+
+    @Test
+    fun `an app that doesn't open says why and buzzes`() = runTest(dispatcher) {
+        viewModel.open(AppShortcut.Netflix)
+        assertEquals(0, collectFailures())
+        assertEquals(AppFeedback(AppShortcut.Netflix, AppLaunch.Opened, id = 1), viewModel.feedback.value)
+        appResult = AppLaunch.NotInstalled
+        viewModel.open(AppShortcut.YouTube)
+        assertEquals(1, collectFailures())
+        assertEquals(AppFeedback(AppShortcut.YouTube, AppLaunch.NotInstalled, id = 2), viewModel.feedback.value)
     }
 
     @Test

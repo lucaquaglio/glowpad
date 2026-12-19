@@ -1,5 +1,6 @@
 package com.lucaquaglio.telecomando.core.data
 
+import com.lucaquaglio.telecomando.core.data.remote.CommandQueue
 import com.lucaquaglio.telecomando.core.data.remote.ConnectionKeySender
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvEndpoint
@@ -35,7 +36,7 @@ class KeySenderTest {
 
     @Test
     fun `sends the JointSPACE key name`() = runTest {
-        val sender = ConnectionKeySender { client() }
+        val sender = ConnectionKeySender(CommandQueue()) { client() }
         assertEquals(TvResult.Success(Unit), sender.press(TvKey.Ok))
         assertEquals(listOf("""{"key":"Confirm"}"""), received)
     }
@@ -43,7 +44,7 @@ class KeySenderTest {
     @Test
     fun `quick presses reach the TV in order`() = runTest {
         val shared = client()
-        val sender = ConnectionKeySender { shared }
+        val sender = ConnectionKeySender(CommandQueue()) { shared }
         listOf(TvKey.Down, TvKey.Down, TvKey.Right, TvKey.Ok).map { async { sender.press(it) } }.awaitAll()
         assertEquals(
             listOf("CursorDown", "CursorDown", "CursorRight", "Confirm").map { """{"key":"$it"}""" },
@@ -53,13 +54,13 @@ class KeySenderTest {
 
     @Test
     fun `no TV means offline`() = runTest {
-        val sender = ConnectionKeySender { null }
+        val sender = ConnectionKeySender(CommandQueue()) { null }
         assertEquals(TvResult.Failure(TvError.Offline), sender.press(TvKey.Home))
     }
 
     @Test
     fun `a refused key is reported`() = runTest {
-        val sender = ConnectionKeySender { client(HttpStatusCode.Unauthorized) }
+        val sender = ConnectionKeySender(CommandQueue()) { client(HttpStatusCode.Unauthorized) }
         assertEquals(TvResult.Failure(TvError.Unauthorized), sender.press(TvKey.Back))
     }
 }

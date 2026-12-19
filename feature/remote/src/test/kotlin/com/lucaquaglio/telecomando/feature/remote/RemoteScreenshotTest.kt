@@ -3,6 +3,8 @@ package com.lucaquaglio.telecomando.feature.remote
 import androidx.compose.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
+import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
@@ -27,7 +29,7 @@ class RemoteScreenshotTest {
     private fun snap(
         name: String,
         state: ConnectionState,
-        feedback: KeyFeedback? = null,
+        feedback: RemoteFeedback? = null,
         live: LiveValues = LiveValues(),
         allowed: Boolean = true,
     ) = captureRoboImage("src/test/screenshots/$name.png") {
@@ -38,6 +40,7 @@ class RemoteScreenshotTest {
                     feedback = feedback,
                     live = live,
                     onKey = {},
+                    onApp = {},
                     onPairAgain = {},
                     hasNetworkPermission = allowed,
                 )
@@ -58,6 +61,14 @@ class RemoteScreenshotTest {
 
     @Test
     fun keyFailed() = snap("remote_key_failed", ConnectionState.Connected(tv), KeyFeedback(TvKey.Ok, false, 1), live)
+
+    @Test
+    fun appNotInstalled() = snap(
+        "remote_app_not_installed",
+        ConnectionState.Connected(tv),
+        AppFeedback(AppShortcut.PrimeVideo, AppLaunch.NotInstalled, 1),
+        live,
+    )
 
     @Test
     fun standby() = snap("remote_standby", ConnectionState.Standby(tv))

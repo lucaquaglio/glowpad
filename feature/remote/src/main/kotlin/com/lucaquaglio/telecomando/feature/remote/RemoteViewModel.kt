@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.connection.TvConnection
+import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
+import com.lucaquaglio.telecomando.core.data.remote.AppLauncher
+import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.KeySender
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.data.remote.TvLiveValues
@@ -19,8 +22,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-/** What the last key press did; [id] grows with each press, so two equal outcomes still count as new. */
-data class KeyFeedback(val key: TvKey, val sent: Boolean, val id: Long)
+/** What the last tap did; [id] grows with each tap, so two equal outcomes still count as new. */
+sealed interface RemoteFeedback {
+    val sent: Boolean
+    val id: Long
+}
+
+data class KeyFeedback(val key: TvKey, override val sent: Boolean, override val id: Long) : RemoteFeedback
+
+data class AppFeedback(val app: AppShortcut, val result: AppLaunch, override val id: Long) : RemoteFeedback {
+    override val sent get() = result == AppLaunch.Opened
+}
 
 @HiltViewModel
 class RemoteViewModel internal constructor(
@@ -28,16 +40,17 @@ class RemoteViewModel internal constructor(
     val connection: StateFlow<ConnectionState>,
     val live: StateFlow<LiveValues>,
     private val refreshLive: () -> Unit,
+    private val apps: AppLauncher,
     private val keys: KeySender,
 ) : ViewModel() {
     @Inject
-    constructor(connection: TvConnection, live: TvLiveValues, keys: KeySender) :
-        this(connection.state, live.values, live::refresh, keys)
+    constructor(connection: TvConnection, live: TvLiveValues, apps: AppLauncher, keys: KeySender) :
+        this(connection.state, live.values, live::refresh, apps, keys)
 
-    private val _feedback = MutableStateFlow<KeyFeedback?>(null)
-    val feedback: StateFlow<KeyFeedback?> = _feedback.asStateFlow()
+    private val _feedback = MutableStateFlow<RemoteFeedback?>(null)
+    val feedback: StateFlow<RemoteFeedback?> = _feedback.asStateFlow()
 
-    /** One event per failed press, consumed once: a rotation doesn't buzz again and quick failures aren't merged. */
+    /** One event per failed tap, consumed once: a rotation doesn't buzz again and quick failures aren't merged. */
     private val _failures = Channel<Unit>(Channel.BUFFERED)
     val failures: Flow<Unit> = _failures.receiveAsFlow()
     private var presses = 0L
@@ -61,6 +74,15 @@ class RemoteViewModel internal constructor(
      */
     fun repeat(key: TvKey) {
         if (pending == 0) press(key)
+    }
+
+    fun open(app: AppShortcut) {
+        val id = ++presses
+        viewModelScope.launch {
+            val feedback = AppFeedback(app, apps.launch(app), id)
+            _feedback.value = feedback
+            if (!feedback.sent) _failures.send(Unit)
+        }
     }
 
     private companion object {
