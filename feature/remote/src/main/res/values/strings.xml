@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="remote_tab">Remote</string>
+    <string name="remote_tvs">Your TVs</string>
     <string name="remote_now_hdmi" translatable="false">HDMI %1$d</string>
     <string name="remote_now_home">Home screen</string>
     <string name="remote_status_connecting">Connecting…</string>

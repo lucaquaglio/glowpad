@@ -16,15 +16,17 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** How the app sees the current TV right now. */
 sealed interface ConnectionState {
@@ -65,18 +67,24 @@ internal class DefaultTvClientFactory @Inject constructor() : TvClientFactory {
 /**
  * The live link to the current TV. While anyone observes [state], it checks `powerstate` every
  * [HEARTBEAT] (so a change shows within two seconds) and backs off up to [MAX_BACKOFF] while the TV is offline;
- * it stops when nobody is looking, such as when the app is in the background.
+ * it stops when nobody is looking, such as when the app is in the background. After [FAILURES_BEFORE_SEARCH]
+ * failures in a row it also looks for the TV at another address, which takes effect through the store.
  */
 @Singleton
 class TvConnection internal constructor(
     store: PairingStore,
     private val clients: TvClientFactory,
+    private val finder: TvFinder,
     scope: CoroutineScope,
     private val heartbeat: Duration,
 ) {
     @Inject
-    internal constructor(store: PairingStore, clients: TvClientFactory, @ConnectionScope scope: CoroutineScope) :
-        this(store, clients, scope, HEARTBEAT)
+    internal constructor(
+        store: PairingStore,
+        clients: TvClientFactory,
+        finder: TvFinder,
+        @ConnectionScope scope: CoroutineScope,
+    ) : this(store, clients, finder, scope, HEARTBEAT)
 
     @Volatile private var current: Pair<PairedTv, JointSpaceClient>? = null
 
@@ -89,9 +97,10 @@ class TvConnection internal constructor(
     /** The client for the current TV, or null when none is paired. Commands go through this. */
     fun client(): JointSpaceClient? = current?.second
 
-    private fun watch(tv: PairedTv): Flow<ConnectionState> = flow {
-        emit(ConnectionState.Connecting(tv))
+    private fun watch(tv: PairedTv): Flow<ConnectionState> = channelFlow {
+        send(ConnectionState.Connecting(tv))
         var failures = 0
+        var search: Job? = null
         while (true) {
             val next = when (val result = clientFor(tv).powerState()) {
                 is TvResult.Success -> when (result.value) {
@@ -111,9 +120,22 @@ class TvConnection internal constructor(
                     else -> ConnectionState.Offline(tv)
                 }
             }
-            emit(next)
+            send(next)
             failures = if (next is ConnectionState.Offline) failures + 1 else 0
+            if (failures == 0) {
+                search?.cancel()
+                search = null
+            } else if (failures >= FAILURES_BEFORE_SEARCH && search == null) {
+                search = launch { searchFor(tv) }
+            }
             delay(backoff(failures))
+        }
+    }
+
+    private suspend fun searchFor(tv: PairedTv) {
+        while (true) {
+            finder.find(tv)
+            delay(SEARCH_INTERVAL)
         }
     }
 
@@ -141,6 +163,10 @@ class TvConnection internal constructor(
     companion object {
         val HEARTBEAT = 1.seconds
         val MAX_BACKOFF = 8.seconds
+
+        /** One lost heartbeat is usually the Wi-Fi, not a new address. */
+        const val FAILURES_BEFORE_SEARCH = 2
+        val SEARCH_INTERVAL = 30.seconds
         private const val MAX_SHIFT = 4
         private val STOP_TIMEOUT_MILLIS = 5_000.milliseconds.inWholeMilliseconds
     }

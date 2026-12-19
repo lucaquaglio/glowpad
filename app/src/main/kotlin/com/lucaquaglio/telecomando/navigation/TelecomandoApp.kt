@@ -15,8 +15,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.lucaquaglio.telecomando.feature.pairing.PairingScreen
 import com.lucaquaglio.telecomando.feature.pairing.PinScreen
+import com.lucaquaglio.telecomando.feature.pairing.TvsScreen
 import com.lucaquaglio.telecomando.feature.pairing.navigation.PairingRoute
 import com.lucaquaglio.telecomando.feature.pairing.navigation.PinRoute
+import com.lucaquaglio.telecomando.feature.pairing.navigation.TvsRoute
 import com.lucaquaglio.telecomando.feature.remote.navigation.RemoteRoute
 
 /** Root composable: hosts the Navigation 3 back stack. Screens are plugged in by later work items. */
@@ -55,6 +57,17 @@ fun TelecomandoApp(startRoute: NavKey, modifier: Modifier = Modifier) {
                 entry<RemoteRoute> {
                     MainTabs(
                         onPairAgain = {
+                            backStack.clear()
+                            backStack.add(PairingRoute)
+                        },
+                        onTvs = { backStack.add(TvsRoute) },
+                    )
+                }
+                entry<TvsRoute> {
+                    TvsScreen(
+                        onAdd = { backStack.add(PairingRoute) },
+                        onPairAgain = { tv -> backStack.add(PinRoute(tv.host, tv.name)) },
+                        onNoneLeft = {
                             backStack.clear()
                             backStack.add(PairingRoute)
                         },

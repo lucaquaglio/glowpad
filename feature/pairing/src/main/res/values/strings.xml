@@ -31,4 +31,19 @@
     <string name="pin_error_unreachable">The TV stopped answering. Check that it\'s on and on the same Wi‑Fi.</string>
     <string name="pin_error_storage">The TV accepted the code, but this phone couldn\'t save the pairing. Tap Pair to try again.</string>
     <string name="pin_error_refused">The TV didn\'t accept the pairing. The code may have expired.</string>
+    <string name="tvs_title">Your TVs</string>
+    <string name="tvs_in_use">In use</string>
+    <string name="tvs_rename">Rename</string>
+    <string name="tvs_pair_again">Pair again</string>
+    <string name="tvs_forget">Forget</string>
+    <string name="tvs_action_description">%1$s, %2$s</string>
+    <string name="tvs_add">Add a TV</string>
+    <string name="tvs_failed">This phone couldn\'t save the change.</string>
+    <string name="tvs_rename_title">Rename the TV</string>
+    <string name="tvs_name_label">Name</string>
+    <string name="tvs_save">Save</string>
+    <string name="tvs_cancel">Cancel</string>
+    <string name="tvs_forget_title">Forget %1$s?</string>
+    <string name="tvs_forget_body">To control it again you\'ll need a new code from its screen.</string>
+    <string name="tvs_forget_confirm">Forget</string>
 </resources>

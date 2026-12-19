@@ -74,7 +74,8 @@ internal class EncryptedPairingsSerializer(private val cipher: SecretCipher) : S
 
 @Singleton
 internal class DataStorePairingStore @Inject constructor(private val dataStore: DataStore<StoredPairings>) :
-    PairingStore {
+    PairingStore,
+    PairedTvs {
     override val currentTv: Flow<PairedTv?> = dataStore.data.map { stored ->
         stored.tvs.firstOrNull { it.host == stored.currentHost }?.toModel()
     }
@@ -87,6 +88,20 @@ internal class DataStorePairingStore @Inject constructor(private val dataStore: 
         dataStore.updateData { stored ->
             stored.copy(tvs = stored.tvs.filterNot { it.host == tv.host } + tv.toStored(), currentHost = tv.host)
         }
+    }
+
+    override val all: Flow<List<PairedTv>> = dataStore.data.map { stored -> stored.tvs.map { it.toModel() } }
+
+    override suspend fun select(host: String) = update { it.select(host) }
+
+    override suspend fun rename(host: String, name: String) = update { it.rename(host, name) }
+
+    override suspend fun forget(host: String) = update { it.forget(host) }
+
+    override suspend fun move(tv: PairedTv, host: String) = update { it.move(tv, host) }
+
+    private suspend fun update(change: (StoredPairings) -> StoredPairings) {
+        dataStore.updateData { change(it) }
     }
 
     private fun newDeviceId() = UUID.randomUUID().toString().replace("-", "").take(DEVICE_ID_LENGTH)

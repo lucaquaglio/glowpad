@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +53,7 @@ import com.lucaquaglio.telecomando.core.designsystem.component.DPad
 import com.lucaquaglio.telecomando.core.designsystem.component.DPadLabels
 import com.lucaquaglio.telecomando.core.designsystem.component.LabeledKey
 import com.lucaquaglio.telecomando.core.designsystem.component.PrimaryButton
+import com.lucaquaglio.telecomando.core.designsystem.component.RemoteKey
 import com.lucaquaglio.telecomando.core.designsystem.component.RockerKey
 import com.lucaquaglio.telecomando.core.designsystem.component.StatusDot
 import com.lucaquaglio.telecomando.core.designsystem.component.TextKey
@@ -66,6 +70,7 @@ import com.lucaquaglio.telecomando.core.network.input.TvKey
 @Composable
 fun RemoteScreen(
     onPairAgain: () -> Unit,
+    onTvs: () -> Unit,
     glow: AmbilightGlow,
     accent: Color,
     modifier: Modifier = Modifier,
@@ -96,6 +101,7 @@ fun RemoteScreen(
         onPower = viewModel::togglePower,
         switchingPower = switchingPower,
         onPairAgain = onPairAgain,
+        onTvs = onTvs,
         hasNetworkPermission = network.granted,
         onRequestPermission = network.request,
         glow = glow,
@@ -116,6 +122,7 @@ fun RemoteContent(
     onPower: () -> Unit,
     onPairAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    onTvs: () -> Unit = {},
     live: LiveValues = LiveValues(),
     nowPlaying: NowPlaying? = null,
     switchingPower: Boolean = false,
@@ -146,6 +153,13 @@ fun RemoteContent(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             RemoteHeader(connection, Modifier.weight(1f))
+            RemoteKey(onClick = onTvs, modifier = Modifier.size(48.dp), shape = CircleShape) {
+                Icon(
+                    imageVector = TelecomandoIcons.Settings,
+                    contentDescription = stringResource(R.string.remote_tvs),
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             PowerButton(
                 connection = connection,
                 switching = switchingPower,

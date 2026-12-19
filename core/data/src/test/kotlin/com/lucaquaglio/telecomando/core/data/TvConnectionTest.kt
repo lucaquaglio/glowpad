@@ -33,6 +33,7 @@ class TvConnectionTest {
     private var answer: Any? = "On"
     private var calls = 0
     private var created = 0
+    private var searches = 0
 
     /** The engine runs on the test scheduler, so virtual time covers the requests too. */
     private fun TestScope.clients() = TvClientFactory { paired ->
@@ -60,7 +61,7 @@ class TvConnectionTest {
     }
 
     private fun TestScope.connection(): TvConnection {
-        val connection = TvConnection(store, clients(), backgroundScope, heartbeat = 1.seconds)
+        val connection = TvConnection(store, clients(), { searches++ }, backgroundScope, heartbeat = 1.seconds)
         backgroundScope.launch { connection.state.collect {} }
         return connection
     }
@@ -104,6 +105,34 @@ class TvConnectionTest {
         answer = "On"
         advanceTimeBy(8_100)
         assertEquals(ConnectionState.Connected(tv), connection.state.value)
+    }
+
+    @Test
+    fun `a TV that stays offline is looked for every half minute, until it answers`() = runTest {
+        store.tv.value = tv
+        answer = null
+        connection()
+        runCurrent()
+        assertEquals(0, searches)
+        advanceTimeBy(2_100)
+        assertEquals(1, searches)
+        advanceTimeBy(30_000)
+        assertEquals(2, searches)
+        answer = "On"
+        advanceTimeBy(60_000)
+        assertEquals(2, searches)
+    }
+
+    @Test
+    fun `a TV found at a new address is connected there`() = runTest {
+        store.tv.value = tv
+        val connection = connection()
+        runCurrent()
+        val moved = tv.copy(host = "192.168.1.50")
+        store.tv.value = moved
+        runCurrent()
+        assertEquals(ConnectionState.Connected(moved), connection.state.value)
+        assertEquals("192.168.1.50", connection.client()?.endpoint?.host)
     }
 
     @Test

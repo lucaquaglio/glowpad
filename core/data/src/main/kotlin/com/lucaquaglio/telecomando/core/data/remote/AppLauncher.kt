@@ -77,9 +77,9 @@ class ConnectionAppLauncher internal constructor(
     private val refreshing = Mutex()
 
     override val all: Flow<List<TvApp>> = connection
-        .map { it is ConnectionState.Connected }
+        .map { (it as? ConnectionState.Connected)?.tv }
         .distinctUntilChanged()
-        .flatMapLatest { connected -> if (connected) loaded() else flowOf(emptyList()) }
+        .flatMapLatest { tv -> if (tv != null) loaded() else flowOf(emptyList()) }
         .distinctUntilChanged()
 
     private fun loaded(): Flow<List<TvApp>> = channelFlow {
