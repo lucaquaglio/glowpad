@@ -6,6 +6,7 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
+import com.lucaquaglio.telecomando.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
 import com.lucaquaglio.telecomando.core.model.PairedTv
@@ -46,6 +47,7 @@ class RemoteScreenshotTest {
                     switchingPower = switchingPower,
                     onPairAgain = {},
                     hasNetworkPermission = allowed,
+                    glow = AmbilightGlow.followVideo(brightness = 0.7f),
                 )
             }
         }

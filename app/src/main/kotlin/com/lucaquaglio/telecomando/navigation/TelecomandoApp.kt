@@ -1,5 +1,6 @@
 package com.lucaquaglio.telecomando.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +17,6 @@ import com.lucaquaglio.telecomando.feature.pairing.PairingScreen
 import com.lucaquaglio.telecomando.feature.pairing.PinScreen
 import com.lucaquaglio.telecomando.feature.pairing.navigation.PairingRoute
 import com.lucaquaglio.telecomando.feature.pairing.navigation.PinRoute
-import com.lucaquaglio.telecomando.feature.remote.RemoteScreen
 import com.lucaquaglio.telecomando.feature.remote.navigation.RemoteRoute
 
 /** Root composable: hosts the Navigation 3 back stack. Screens are plugged in by later work items. */
@@ -26,6 +26,8 @@ fun TelecomandoApp(startRoute: NavKey, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        // Each screen pads itself for the system bars.
+        contentWindowInsets = WindowInsets(0),
     ) { padding ->
         NavDisplay(
             backStack = backStack,
@@ -51,7 +53,7 @@ fun TelecomandoApp(startRoute: NavKey, modifier: Modifier = Modifier) {
                     )
                 }
                 entry<RemoteRoute> {
-                    RemoteScreen(
+                    MainTabs(
                         onPairAgain = {
                             backStack.clear()
                             backStack.add(PairingRoute)
