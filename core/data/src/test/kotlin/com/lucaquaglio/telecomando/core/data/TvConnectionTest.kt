@@ -15,14 +15,17 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.net.ConnectException
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -106,6 +109,58 @@ class TvConnectionTest {
         answer = "On"
         advanceTimeBy(8_100)
         assertEquals(ConnectionState.Connected(tv), connection.state.value)
+    }
+
+    @Test
+    fun `an offline TV is checked at once when asked`() = runTest {
+        store.tv.value = tv
+        answer = null
+        val connection = connection()
+        advanceTimeBy(15_000)
+        answer = "On"
+        connection.retry()
+        runCurrent()
+        assertEquals(ConnectionState.Connected(tv), connection.state.value)
+    }
+
+    @Test
+    fun `a check doesn't trust what the TV said before`() = runTest {
+        store.tv.value = tv
+        val connection = connection()
+        runCurrent()
+        answer = "Standby"
+        assertEquals(ConnectionState.Standby(tv), connection.check(tv))
+        assertEquals(ConnectionState.Standby(tv), connection.state.value)
+        assertEquals(0, currentTime)
+    }
+
+    @Test
+    fun `a check waits for the TV for five seconds`() = runTest {
+        store.tv.value = tv
+        answer = null
+        val connection = connection()
+        runCurrent()
+        val first = async { connection.check(tv) }
+        advanceTimeBy(1_900)
+        answer = "On"
+        assertEquals(ConnectionState.Connected(tv), first.await())
+        answer = null
+        advanceTimeBy(1_100)
+        assertNull(connection.check(tv))
+    }
+
+    @Test
+    fun `a tap for a TV no longer in use reaches none`() = runTest {
+        store.tv.value = tv
+        val connection = connection()
+        runCurrent()
+        val check = async { connection.check(tv) }
+        store.tv.value = tv.copy(deviceId = "other")
+        assertNull(check.await())
+        assertNull(connection.client(tv))
+        store.tv.value = null
+        runCurrent()
+        assertNull(connection.client())
     }
 
     @Test

@@ -3,7 +3,6 @@ package com.lucaquaglio.telecomando.feature.remote
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
-import com.lucaquaglio.telecomando.core.data.connection.TvConnection
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppLauncher
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
@@ -12,12 +11,12 @@ import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.data.remote.NowPlaying
 import com.lucaquaglio.telecomando.core.data.remote.TvLiveValues
 import com.lucaquaglio.telecomando.core.data.remote.TvNowPlaying
+import com.lucaquaglio.telecomando.core.data.remote.TvPower
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -25,11 +24,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the last tap did; [id] grows with each tap, so two equal outcomes still count as new. */
 sealed interface RemoteFeedback {
@@ -45,8 +42,7 @@ data class AppFeedback(val app: AppShortcut, val result: AppLaunch, override val
 
 @HiltViewModel
 class RemoteViewModel internal constructor(
-    /** Observed with the screen's lifecycle, so the heartbeat stops when the app leaves the screen. */
-    val connection: StateFlow<ConnectionState>,
+    private val power: TvPower,
     val live: StateFlow<LiveValues>,
     nowPlaying: Flow<NowPlaying?>,
     private val refreshLive: () -> Unit,
@@ -55,12 +51,15 @@ class RemoteViewModel internal constructor(
 ) : ViewModel() {
     @Inject
     constructor(
-        connection: TvConnection,
+        power: TvPower,
         live: TvLiveValues,
         nowPlaying: TvNowPlaying,
         apps: AppLauncher,
         keys: KeySender,
-    ) : this(connection.state, live.values, nowPlaying.state, live::refresh, apps, keys)
+    ) : this(power, live.values, nowPlaying.state, live::refresh, apps, keys)
+
+    /** Observed with the screen's lifecycle, so the heartbeat stops when the app leaves the screen. */
+    val connection: StateFlow<ConnectionState> = power.connection
 
     /** What's on the TV's screen, null when it can't be told. */
     val nowPlaying: StateFlow<NowPlaying?> =
@@ -74,8 +73,7 @@ class RemoteViewModel internal constructor(
     val failures: Flow<Unit> = _failures.receiveAsFlow()
 
     /** True from a tap on power until the TV reports its new state, which takes it up to 7 seconds. */
-    private val _switchingPower = MutableStateFlow(false)
-    val switchingPower: StateFlow<Boolean> = _switchingPower.asStateFlow()
+    val switchingPower: StateFlow<Boolean> = power.switching
 
     private var presses = 0L
     private var pending = 0
@@ -101,30 +99,9 @@ class RemoteViewModel internal constructor(
         return result
     }
 
-    /**
-     * Off, or on from standby. Both are the same toggle key, so taps are ignored until the TV reports the change,
-     * or for [POWER_TIMEOUT] from the tap: a second one would undo the first.
-     */
+    /** Off, or on from standby; ignored while the TV is still switching. */
     fun togglePower() {
-        val wasOn = when (connection.value) {
-            is ConnectionState.Connected -> true
-            is ConnectionState.Standby -> false
-            else -> return
-        }
-        if (!_switchingPower.compareAndSet(expect = false, update = true)) return
-        viewModelScope.launch {
-            try {
-                withTimeoutOrNull(POWER_TIMEOUT) {
-                    if (!send(TvKey.Standby).isRefusal()) {
-                        connection.first {
-                            if (wasOn) it is ConnectionState.Standby else it is ConnectionState.Connected
-                        }
-                    }
-                }
-            } finally {
-                _switchingPower.value = false
-            }
-        }
+        viewModelScope.launch { power.toggle(press = ::send) }
     }
 
     /**
@@ -144,12 +121,7 @@ class RemoteViewModel internal constructor(
         }
     }
 
-    /** The TV certainly didn't act. After a timeout or a lost connection, it may have got the key all the same. */
-    private fun TvResult<Unit>.isRefusal(): Boolean = this is TvResult.Failure &&
-        (error is TvError.Http || error == TvError.Unauthorized || error == TvError.CertificateMismatch)
-
     internal companion object {
-        val POWER_TIMEOUT = 10.seconds
         private const val STOP_TIMEOUT_MILLIS = 5_000L
         private val changesLiveValues =
             setOf(TvKey.VolumeUp, TvKey.VolumeDown, TvKey.Mute, TvKey.ChannelUp, TvKey.ChannelDown)

@@ -4,10 +4,12 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
+import com.lucaquaglio.telecomando.core.data.remote.TvPower
 import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +37,9 @@ class RemoteViewModelTest {
     private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
     private val connection = MutableStateFlow<ConnectionState>(ConnectionState.NoTv)
     private val viewModel by lazy {
-        RemoteViewModel(connection, MutableStateFlow(LiveValues()), flowOf(null), { refreshes++ }, { appResult }) {
+        RemoteViewModel(TvPower(connection, CoroutineScope(dispatcher)), MutableStateFlow(LiveValues()), flowOf(null), {
+            refreshes++
+        }, { appResult }) {
             delay(latencyMillis)
             sent++
             result
