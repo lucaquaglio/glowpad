@@ -77,7 +77,12 @@ def digest_ok(header, method, path):
             k, v = part.strip().split("=", 1)
             params[k] = v.strip('"')
     user = params.get("username")
-    password = TV.users.get(user) or (TV.pending.get(user) or (None,))[0]
+    # A phone pairing again (e.g. after a certificate change) signs the grant with its new pending key, while
+    # normal commands use the key it was granted.
+    if path.endswith("/pair/grant") and user in TV.pending:
+        password = TV.pending[user][0]
+    else:
+        password = TV.users.get(user)
     if password is None:
         return None
     ha1 = hashlib.md5(f"{user}:{REALM}:{password}".encode()).hexdigest()
@@ -200,8 +205,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"error_id": "INVALID_PIN", "error_text": "Pairing failed"})
         TV.users[device_id] = auth_key
         del TV.pending[device_id]
-        with open(TV.users_file, "w") as f:
+        # Write a sibling file and swap it in, so a kill mid-write can't leave a truncated users.json.
+        temporary = TV.users_file + ".tmp"
+        with open(temporary, "w") as f:
             json.dump(TV.users, f)
+        os.replace(temporary, TV.users_file)
         TV.event("PAIRING: success")
         self.send_json(200, {"error_id": "SUCCESS", "error_text": "Pairing completed"})
 

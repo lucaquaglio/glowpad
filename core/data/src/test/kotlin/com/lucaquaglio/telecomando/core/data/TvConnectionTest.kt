@@ -7,6 +7,7 @@ import com.lucaquaglio.telecomando.core.data.store.PairingStore
 import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.JointSpaceClient
 import com.lucaquaglio.telecomando.core.network.TvEndpoint
+import com.lucaquaglio.telecomando.core.network.tls.CertificateMismatchException
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -31,9 +32,11 @@ class TvConnectionTest {
     /** What the fake TV answers: "On", "Standby", 401, or null for nothing listening. */
     private var answer: Any? = "On"
     private var calls = 0
+    private var created = 0
 
     /** The engine runs on the test scheduler, so virtual time covers the requests too. */
     private fun TestScope.clients() = TvClientFactory { paired ->
+        created++
         JointSpaceClient(
             endpoint = TvEndpoint(paired.host),
             engine = MockEngine.create {
@@ -42,6 +45,7 @@ class TvConnectionTest {
                     calls++
                     when (val a = answer) {
                         null -> throw ConnectException("refused")
+                        "mismatch" -> throw CertificateMismatchException("ab".repeat(32), "cd".repeat(32))
                         is Int -> respond("", HttpStatusCode.fromValue(a))
                         else -> respond(
                             """{"powerstate":"$a"}""",
@@ -109,6 +113,20 @@ class TvConnectionTest {
         val connection = connection()
         runCurrent()
         assertEquals(ConnectionState.Unauthorized(tv), connection.state.value)
+    }
+
+    @Test
+    fun `after a certificate change the next poll uses a fresh client`() = runTest {
+        store.tv.value = tv
+        answer = "mismatch"
+        val connection = connection()
+        runCurrent()
+        assertEquals(ConnectionState.CertificateChanged(tv), connection.state.value)
+        // A real client's trust manager would keep reporting the mismatch, hiding that the TV went offline.
+        answer = null
+        advanceTimeBy(1_100)
+        assertEquals(ConnectionState.Offline(tv), connection.state.value)
+        assertEquals(2, created)
     }
 
     private class FakeStore : PairingStore {

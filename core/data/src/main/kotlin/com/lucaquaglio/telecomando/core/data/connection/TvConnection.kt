@@ -90,19 +90,24 @@ class TvConnection internal constructor(
     fun client(): JointSpaceClient? = current?.second
 
     private fun watch(tv: PairedTv): Flow<ConnectionState> = flow {
-        val client = clientFor(tv)
         emit(ConnectionState.Connecting(tv))
         var failures = 0
         while (true) {
-            val next = when (val result = client.powerState()) {
-                is TvResult.Success -> if (result.value == PowerState.Standby) {
-                    ConnectionState.Standby(tv)
-                } else {
-                    ConnectionState.Connected(tv)
+            val next = when (val result = clientFor(tv).powerState()) {
+                is TvResult.Success -> when (result.value) {
+                    PowerState.Standby -> ConnectionState.Standby(tv)
+                    // It answered an authenticated request, so it's reachable and takes commands; a power value
+                    // this app doesn't know yet is closer to on than to off.
+                    PowerState.On, PowerState.Unknown -> ConnectionState.Connected(tv)
                 }
                 is TvResult.Failure -> when (result.error) {
                     TvError.Unauthorized -> ConnectionState.Unauthorized(tv)
-                    TvError.CertificateMismatch -> ConnectionState.CertificateChanged(tv)
+                    TvError.CertificateMismatch -> {
+                        // The client's trust manager remembers the refusal and would report every later failure
+                        // as a mismatch too, so the next poll starts from a fresh client.
+                        discard(tv)
+                        ConnectionState.CertificateChanged(tv)
+                    }
                     else -> ConnectionState.Offline(tv)
                 }
             }
@@ -110,6 +115,13 @@ class TvConnection internal constructor(
             failures = if (next is ConnectionState.Offline) failures + 1 else 0
             delay(backoff(failures))
         }
+    }
+
+    private fun discard(tv: PairedTv) {
+        val existing = current ?: return
+        if (existing.first != tv) return
+        current = null
+        existing.second.close()
     }
 
     private fun clientFor(tv: PairedTv): JointSpaceClient {
