@@ -262,10 +262,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(200)
 
     def get_ambilight_currentconfiguration(self):
-        self.send_json(200, TV.ambilight_config)
+        off = {"styleName": "OFF", "isExpert": False}
+        self.send_json(200, TV.ambilight_config if TV.ambilight_power == "On" else off)
 
     def post_ambilight_currentconfiguration(self, body):
         TV.ambilight_config = body or {}
+        if "algorithm" in TV.ambilight_config:
+            # The real TV answers with the algorithm inside the color settings.
+            TV.ambilight_config.setdefault("colorSettings", {})["algorithm"] = TV.ambilight_config.pop("algorithm")
         TV.ambilight_power = "On"
         TV.event(f"AMBILIGHT config {json.dumps(TV.ambilight_config)}")
         self.send_json(200)
@@ -293,6 +297,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def get_ambilight_topology(self):
         self.send_json(200, {"layers": 1, "left": 4, "top": 9, "right": 4, "bottom": 0})
+
+    def get_menuitems_settings_structure(self):
+        self.send_json(200, {"node": {"node_id": 2131230761, "type": "PARENT_NODE", "context": "ambilight", "data": {"nodes": [
+            {"node_id": 2131230769, "type": "SLIDER_NODE", "context": "ambilight_brightness",
+             "data": {"slider_data": {"min": 0, "max": 10, "step_size": 1}}}]}}})
 
     def post_menuitems_settings_update(self, body):
         try:
