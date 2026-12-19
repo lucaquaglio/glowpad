@@ -48,6 +48,7 @@ class Tv:
         self.fixed_pin = pin
         self.pending = {}  # device id -> (auth_key, timestamp, pin)
         self.users = {}  # device id -> auth_key
+        self.users_file = None
         self.nonce = secrets.token_hex(16)
         self.power = "On"
         self.volume = {"muted": False, "current": 18, "min": 0, "max": 60}
@@ -76,7 +77,12 @@ def digest_ok(header, method, path):
             k, v = part.strip().split("=", 1)
             params[k] = v.strip('"')
     user = params.get("username")
-    password = TV.users.get(user) or (TV.pending.get(user) or (None,))[0]
+    # A phone pairing again (e.g. after a certificate change) signs the grant with its new pending key, while
+    # normal commands use the key it was granted.
+    if path.endswith("/pair/grant") and user in TV.pending:
+        password = TV.pending[user][0]
+    else:
+        password = TV.users.get(user)
     if password is None:
         return None
     ha1 = hashlib.md5(f"{user}:{REALM}:{password}".encode()).hexdigest()
@@ -124,6 +130,11 @@ class Handler(BaseHTTPRequestHandler):
     def route(self, method):
         path = self.path.split("?")[0]
         TV.event(f"{method} {path}")
+        if path == "/fake/power" and method == "POST":
+            # Test hook, like pressing the TV's own power button: curl -X POST localhost:1925/fake/power -d Standby
+            TV.power = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode().strip() or "On"
+            TV.event(f"POWER {TV.power} (fake hook)")
+            return self.send_json(200)
         if not path.startswith("/6/"):
             return self.send_json(404, {"error": "not found"})
         endpoint = path[3:]
@@ -194,6 +205,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"error_id": "INVALID_PIN", "error_text": "Pairing failed"})
         TV.users[device_id] = auth_key
         del TV.pending[device_id]
+        # Write a sibling file and swap it in, so a kill mid-write can't leave a truncated users.json.
+        temporary = TV.users_file + ".tmp"
+        with open(temporary, "w") as f:
+            json.dump(TV.users, f)
+        os.replace(temporary, TV.users_file)
         TV.event("PAIRING: success")
         self.send_json(200, {"error_id": "SUCCESS", "error_text": "Pairing completed"})
 
@@ -316,6 +332,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def make_certificate(directory):
     cert, key = os.path.join(directory, "cert.pem"), os.path.join(directory, "key.pem")
+    if os.path.exists(cert) and os.path.exists(key):
+        return cert, key
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650", "-subj", "/CN=Fake Philips TV",
                     "-keyout", key, "-out", cert], check=True, capture_output=True)
     return cert, key
@@ -325,12 +343,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pin", help="fixed 4-digit PIN instead of a random one")
     parser.add_argument("--bind", default="0.0.0.0")
+    parser.add_argument("--state", help="directory that keeps the certificate and paired phones across restarts, "
+                                        "like a real TV; without it every start is a factory-fresh TV")
     args = parser.parse_args()
     TV.fixed_pin = args.pin
+    state_dir = args.state or tempfile.mkdtemp()
+    os.makedirs(state_dir, exist_ok=True)
+    TV.users_file = os.path.join(state_dir, "users.json")
+    if os.path.exists(TV.users_file):
+        with open(TV.users_file) as f:
+            TV.users = json.load(f)
 
     https = ThreadingHTTPServer((args.bind, 1926), Handler)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.load_cert_chain(*make_certificate(tempfile.mkdtemp()))
+    context.load_cert_chain(*make_certificate(state_dir))
     https.socket = context.wrap_socket(https.socket, server_side=True)
     http = ThreadingHTTPServer((args.bind, 1925), Handler)
     threading.Thread(target=http.serve_forever, daemon=True).start()
