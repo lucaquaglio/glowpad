@@ -57,6 +57,7 @@ Each roadmap work item (WI-NN) is one pull request from a `wi-NN-short-name` bra
 every pull request; Renovate opens grouped dependency updates on Monday mornings.
 
 A tag such as `v1.2.3` builds a signed app bundle for Google Play: see [Releasing](docs/release.md).
+The store texts and pictures are in [`docs/store`](docs/store/listing.md), next to the [privacy policy](docs/privacy-policy.md).
 
 ## Design
 
