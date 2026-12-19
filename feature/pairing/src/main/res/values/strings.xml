@@ -29,5 +29,6 @@
     <string name="pin_retry">Try again</string>
     <string name="pin_error_wrong">That code didn\'t match. Your TV now shows a new one.</string>
     <string name="pin_error_unreachable">The TV stopped answering. Check that it\'s on and on the same Wi‑Fi.</string>
+    <string name="pin_error_storage">The TV accepted the code, but this phone couldn\'t save the pairing. Tap Pair to try again.</string>
     <string name="pin_error_refused">The TV didn\'t accept the pairing. The code may have expired.</string>
 </resources>

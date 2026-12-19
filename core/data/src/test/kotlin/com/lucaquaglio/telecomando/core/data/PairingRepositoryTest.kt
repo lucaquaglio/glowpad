@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PairingRepositoryTest {
@@ -47,10 +48,18 @@ class PairingRepositoryTest {
 
     @Test
     fun `a right PIN saves the TV with its certificate and credentials`() = runTest {
-        assertEquals(TvResult.Success(Unit), repository.start("192.168.1.20", "Philips 65OLED803"))
-        val result = repository.confirm("1234")
-        val expected = PairedTv("192.168.1.20", "Philips 65OLED803", "dev0123456789abc", "k3y", "cd".repeat(32))
-        assertEquals(TvResult.Success(expected), result)
+        assertEquals(TvResult.Success(1L), repository.start("192.168.1.20", "Philips 65OLED803"))
+        val result = repository.confirm("1234") as TvResult.Success
+        val expected = PairedTv(
+            "192.168.1.20",
+            "Philips 65OLED803",
+            "dev0123456789abc",
+            "k3y",
+            "cd".repeat(32),
+            pairedAtMillis = result.value.pairedAtMillis,
+        )
+        assertEquals(expected, result.value)
+        assertTrue(repository.isPairedSince("192.168.1.20", sinceMillis = 0))
         assertEquals(expected, store.current.value)
         assertEquals(listOf("1234"), pins)
     }
@@ -64,17 +73,37 @@ class PairingRepositoryTest {
     }
 
     @Test
+    fun `a failed save is retried without asking the TV again`() = runTest {
+        repository.start("192.168.1.20", "Philips 65OLED803")
+        store.failSave = true
+        assertEquals(TvResult.Failure(TvError.Storage), repository.confirm("1234"))
+        store.failSave = false
+        assertTrue(repository.confirm("1234") is TvResult.Success)
+        assertEquals(listOf("1234"), pins)
+    }
+
+    @Test
+    fun `cancelling an old attempt leaves the new one alone`() = runTest {
+        val old = (repository.start("192.168.1.20", "Philips 65OLED803") as TvResult.Success).value
+        repository.start("192.168.1.20", "Philips 65OLED803")
+        repository.cancel(old)
+        assertTrue(repository.confirm("1234") is TvResult.Success)
+    }
+
+    @Test
     fun `confirm without start is refused`() = runTest {
         assertEquals(TvResult.Failure(TvError.PairingRefused("NOT_STARTED")), repository.confirm("1234"))
     }
 
     private class FakeStore : PairingStore {
         val current = MutableStateFlow<PairedTv?>(null)
+        var failSave = false
         override val currentTv = current
 
         override suspend fun deviceId() = "dev0123456789abc"
 
         override suspend fun save(tv: PairedTv) {
+            if (failSave) throw java.io.IOException("disk full")
             current.value = tv
         }
     }

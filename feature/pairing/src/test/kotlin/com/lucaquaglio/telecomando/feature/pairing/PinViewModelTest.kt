@@ -82,21 +82,52 @@ class PinViewModelTest {
         assertEquals(PinError.Unreachable, vm.uiState.value.error)
         assertFalse(vm.uiState.value.canPair)
 
-        pairing.startResult = TvResult.Success(Unit)
+        pairing.startResult = TvResult.Success(2L)
         vm.requestCode()
         advanceUntilIdle()
         assertEquals(PinStep.Entering, vm.uiState.value.step)
         assertNull(vm.uiState.value.error)
     }
 
+    @Test
+    fun `full-width digits are sent as ASCII`() = runTest(dispatcher) {
+        val vm = PinViewModel(route, pairing)
+        advanceUntilIdle()
+        vm.onPinChange("１２３４")
+        assertEquals("1234", vm.uiState.value.pin)
+    }
+
+    @Test
+    fun `a failed save keeps the code so Pair retries`() = runTest(dispatcher) {
+        pairing.confirmResult = TvResult.Failure(TvError.Storage)
+        val vm = PinViewModel(route, pairing)
+        advanceUntilIdle()
+        vm.onPinChange("1234")
+        vm.pair()
+        advanceUntilIdle()
+        assertEquals(PinError.Storage, vm.uiState.value.error)
+        assertEquals(true, vm.uiState.value.canPair)
+        assertEquals(1, pairing.starts.size)
+    }
+
+    @Test
+    fun `restored after pairing finished goes straight to paired`() = runTest(dispatcher) {
+        pairing.pairedSince = true
+        val vm = PinViewModel(route, pairing)
+        advanceUntilIdle()
+        assertEquals(PinStep.Paired, vm.uiState.value.step)
+        assertEquals(emptyList<String>(), pairing.starts)
+    }
+
     private class FakePairing : PairingRepository {
-        var startResult: TvResult<Unit> = TvResult.Success(Unit)
+        var startResult: TvResult<Long> = TvResult.Success(1L)
+        var pairedSince = false
         var confirmResult: TvResult<PairedTv> =
             TvResult.Success(PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32)))
         val starts = mutableListOf<String>()
         val pins = mutableListOf<String>()
 
-        override suspend fun start(host: String, name: String): TvResult<Unit> {
+        override suspend fun start(host: String, name: String): TvResult<Long> {
             starts += host
             return startResult
         }
@@ -106,6 +137,8 @@ class PinViewModelTest {
             return confirmResult
         }
 
-        override suspend fun cancel() = Unit
+        override suspend fun isPairedSince(host: String, sinceMillis: Long) = pairedSince
+
+        override fun cancel(id: Long) = Unit
     }
 }

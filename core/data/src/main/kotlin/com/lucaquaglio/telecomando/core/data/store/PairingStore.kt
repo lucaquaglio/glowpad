@@ -44,6 +44,7 @@ internal data class StoredTv(
     @SerialName("device_id") val deviceId: String,
     @SerialName("auth_key") val authKey: String,
     @SerialName("cert_sha256") val certificateSha256: String,
+    @SerialName("paired_at") val pairedAtMillis: Long = 0,
 )
 
 /** Turns the stored state into an encrypted file and back. A file that can't be decrypted counts as corrupt. */
@@ -95,6 +96,6 @@ internal class DataStorePairingStore @Inject constructor(private val dataStore: 
     }
 }
 
-private fun StoredTv.toModel() = PairedTv(host, name, deviceId, authKey, certificateSha256)
+private fun StoredTv.toModel() = PairedTv(host, name, deviceId, authKey, certificateSha256, pairedAtMillis)
 
-private fun PairedTv.toStored() = StoredTv(host, name, deviceId, authKey, certificateSha256)
+private fun PairedTv.toStored() = StoredTv(host, name, deviceId, authKey, certificateSha256, pairedAtMillis)

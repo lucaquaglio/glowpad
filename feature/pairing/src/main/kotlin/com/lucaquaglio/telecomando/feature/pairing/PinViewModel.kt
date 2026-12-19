@@ -10,13 +10,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class PinUiState(
     val tvName: String,
@@ -49,6 +47,9 @@ enum class PinStep {
 }
 
 sealed interface PinError {
+    /** This phone couldn't save the pairing; trying again saves it without a new code. */
+    data object Storage : PinError
+
     /** The code didn't match; the TV now shows a new one. */
     data object WrongPin : PinError
 
@@ -67,8 +68,17 @@ class PinViewModel @AssistedInject constructor(
     private val state = MutableStateFlow(PinUiState(tvName = route.name))
     val uiState: StateFlow<PinUiState> = state.asStateFlow()
 
+    @Volatile private var attemptId: Long? = null
+
     init {
-        requestCode()
+        viewModelScope.launch {
+            // Restored after process death with the pairing already done: go straight on.
+            if (pairing.isPairedSince(route.host, route.openedAtMillis)) {
+                state.update { it.copy(step = PinStep.Paired) }
+            } else {
+                requestCode()
+            }
+        }
     }
 
     /** Asks the TV for a (new) code. */
@@ -78,7 +88,10 @@ class PinViewModel @AssistedInject constructor(
             val result = pairing.start(route.host, route.name)
             state.update {
                 when (result) {
-                    is TvResult.Success -> it.copy(step = PinStep.Entering)
+                    is TvResult.Success -> {
+                        attemptId = result.value
+                        it.copy(step = PinStep.Entering)
+                    }
                     is TvResult.Failure -> it.copy(step = PinStep.Failed, error = result.error.toPinError())
                 }
             }
@@ -86,7 +99,10 @@ class PinViewModel @AssistedInject constructor(
     }
 
     fun onPinChange(value: String) {
-        val digits = value.filter(Char::isDigit).take(PinUiState.PIN_LENGTH)
+        // Any script's digits (e.g. full-width １２３４) become the ASCII digits the TV compares against.
+        val digits = value.mapNotNull { c -> Character.digit(c, DECIMAL).takeIf { it >= 0 }?.let { '0' + it } }
+            .joinToString("")
+            .take(PinUiState.PIN_LENGTH)
         state.update { it.copy(pin = digits, error = if (digits.isEmpty()) it.error else null) }
     }
 
@@ -98,25 +114,30 @@ class PinViewModel @AssistedInject constructor(
             when (val result = pairing.confirm(current.pin)) {
                 is TvResult.Success -> state.update { it.copy(step = PinStep.Paired) }
                 // A rejected code is used up on Philips TVs: ask for a fresh one straight away.
-                is TvResult.Failure -> if (result.error == TvError.WrongPin) {
-                    requestCode(PinError.WrongPin)
-                } else {
-                    state.update { it.copy(step = PinStep.Failed, error = result.error.toPinError()) }
+                is TvResult.Failure -> when (result.error) {
+                    TvError.WrongPin -> requestCode(PinError.WrongPin)
+                    // The TV already said yes: keep the code so "Pair" retries only the save.
+                    TvError.Storage -> state.update { it.copy(step = PinStep.Entering, error = PinError.Storage) }
+                    else -> state.update { it.copy(step = PinStep.Failed, error = result.error.toPinError()) }
                 }
             }
         }
     }
 
     override fun onCleared() {
-        // Close the half-open pairing connection even though viewModelScope is already cancelled.
-        @Suppress("OPT_IN_USAGE")
-        kotlinx.coroutines.GlobalScope.launch { withContext(NonCancellable) { pairing.cancel() } }
+        // Only this screen's attempt: a newer one started from another screen stays open.
+        attemptId?.let(pairing::cancel)
     }
 
     private fun TvError.toPinError(): PinError = when (this) {
         TvError.WrongPin -> PinError.WrongPin
+        TvError.Storage -> PinError.Storage
         TvError.Offline, TvError.Timeout -> PinError.Unreachable
         else -> PinError.Refused
+    }
+
+    private companion object {
+        const val DECIMAL = 10
     }
 
     @AssistedFactory

@@ -10,6 +10,8 @@ data class PairedTv(
     val deviceId: String,
     val authKey: String,
     val certificateSha256: String,
+    /** When the pairing finished, in epoch milliseconds. */
+    val pairedAtMillis: Long = 0,
 ) {
     override fun toString() =
         "PairedTv(host=$host, name=$name, deviceId=$deviceId, authKey=***, cert=$certificateSha256)"

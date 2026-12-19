@@ -31,6 +31,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -138,7 +140,9 @@ fun PinContent(
 @Composable
 private fun PinField(state: PinUiState, onPinChange: (String) -> Unit, onPair: () -> Unit, modifier: Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.pin_label), style = MaterialTheme.typography.titleSmall)
+        val label = stringResource(R.string.pin_label)
+        // The visible label is read as the field's own name, so TalkBack says what to type when focus lands here.
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.clearAndSetSemantics {})
         OutlinedTextField(
             value = state.pin,
             onValueChange = onPinChange,
@@ -163,7 +167,11 @@ private fun PinField(state: PinUiState, onPinChange: (String) -> Unit, onPair: (
                 focusedBorderColor = TelecomandoColors.Text,
                 disabledBorderColor = TelecomandoColors.Outline,
             ),
-            modifier = modifier.fillMaxWidth().height(64.dp).testTag("pin"),
+            modifier = modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .testTag("pin")
+                .semantics { contentDescription = label },
         )
         state.error?.let { error ->
             Text(
@@ -193,4 +201,5 @@ private fun PinError.message(): Int = when (this) {
     PinError.WrongPin -> R.string.pin_error_wrong
     PinError.Unreachable -> R.string.pin_error_unreachable
     PinError.Refused -> R.string.pin_error_refused
+    PinError.Storage -> R.string.pin_error_storage
 }

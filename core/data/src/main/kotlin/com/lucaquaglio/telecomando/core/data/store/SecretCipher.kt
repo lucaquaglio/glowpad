@@ -3,6 +3,7 @@ package com.lucaquaglio.telecomando.core.data.store
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -27,6 +28,8 @@ class KeystoreSecretCipher @Inject constructor() : SecretCipher {
     }
 
     override fun decrypt(sealed: ByteArray): ByteArray {
+        // Shorter than IV + tag can't be ours: report it like any other bad ciphertext, so it counts as corrupt.
+        if (sealed.size < IV_BYTES + TAG_BITS / Byte.SIZE_BITS) throw AEADBadTagException("Ciphertext too short")
         val iv = sealed.copyOfRange(0, IV_BYTES)
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv))
