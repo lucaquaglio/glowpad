@@ -7,15 +7,17 @@ plugins {
 
 // A release is built from a tag: v1.2.3 gives -PreleaseVersion=1.2.3 and version code 10203. Play takes each code once.
 val releaseVersion = providers.gradleProperty("releaseVersion").orElse("0.1.0").get()
-val versionParts = releaseVersion.split('.').map { it.toIntOrNull() }
-require(versionParts.size == 3 && versionParts.all { it != null && it in 0..99 }) {
+// No leading zeros: v1.02.3 and v1.2.3 would get the same code.
+require(Regex("""(0|[1-9]\d?)(\.(0|[1-9]\d?)){2}""").matches(releaseVersion)) {
     "releaseVersion must look like 1.2.3, with numbers up to 99: $releaseVersion"
 }
-val releaseCode = versionParts.fold(0) { code, part -> code * 100 + (part ?: 0) }
+val releaseCode = releaseVersion.split('.').fold(0) { code, part -> code * 100 + part.toInt() }
 require(releaseCode > 0) { "releaseVersion must be above 0.0.0, because Android needs a positive version code" }
 
-// The upload key stays out of the repository. Without it the release build isn't signed.
-val uploadKeystore = providers.environmentVariable("UPLOAD_KEYSTORE_FILE").orNull
+// The upload key stays out of the repository. Unless all of this is set, the release build isn't signed.
+val uploadKey = listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+    .mapNotNull { name -> providers.environmentVariable("UPLOAD_$name").orNull?.takeIf { it.isNotEmpty() } }
+    .takeIf { it.size == 4 }
 
 android {
     namespace = "com.lucaquaglio.telecomando"
@@ -28,12 +30,12 @@ android {
     }
 
     signingConfigs {
-        if (uploadKeystore != null) {
+        uploadKey?.let { (keystore, keystorePassword, alias, password) ->
             create("upload") {
-                storeFile = file(uploadKeystore)
-                storePassword = providers.environmentVariable("UPLOAD_KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("UPLOAD_KEY_ALIAS").get()
-                keyPassword = providers.environmentVariable("UPLOAD_KEY_PASSWORD").get()
+                storeFile = file(keystore)
+                storePassword = keystorePassword
+                keyAlias = alias
+                keyPassword = password
             }
         }
     }

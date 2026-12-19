@@ -35,11 +35,13 @@ git push origin v0.1.0
    | `PLAY_SERVICE_ACCOUNT_JSON` | The service account's JSON key |
 
 5. **First upload.** Google Play accepts uploads from the API only after one made by hand. Download `release-bundle` from
-   the first run, whose last step fails, and upload it in the Play Console.
+   the first run, whose last step fails, and upload it in the Play Console. Then finish setting up the app and roll that
+   release out to internal testing **before pushing another tag**: while the app is still a draft, Play refuses the
+   releases that the workflow sends.
 6. **Declarations.** Play asks why the app uses a foreground service of type `connectedDevice`: it keeps the connection
    to the TV while a command from a Quick Settings tile or the widget is sent.
 
 ## A signed build on your computer
 
 Set `UPLOAD_KEYSTORE_FILE`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS` and `UPLOAD_KEY_PASSWORD`, then run
-`./gradlew :app:bundleRelease -PreleaseVersion=1.2.3`. Without them the bundle isn't signed.
+`./gradlew :app:bundleRelease -PreleaseVersion=1.2.3`. Unless all four are set the bundle isn't signed.
