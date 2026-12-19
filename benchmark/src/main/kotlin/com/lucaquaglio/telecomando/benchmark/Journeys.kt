@@ -1,8 +1,11 @@
 package com.lucaquaglio.telecomando.benchmark
 
+import android.os.Build
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.ByteArrayOutputStream
 
@@ -11,6 +14,20 @@ internal const val APP = "com.lucaquaglio.telecomando"
 private const val TIMEOUT_MILLIS = 20_000L
 private const val ADDRESS = "10.0.2.2"
 private const val PIN = "1234"
+
+/**
+ * Deletes the app's data: a pairing with a fake TV that has restarted since no longer works. Also grants what
+ * Android 17 asks for before the app may look for TVs.
+ */
+internal fun forgetEverything() {
+    val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    device.executeShellCommand("pm clear $APP")
+    if (Build.VERSION.SDK_INT >= ANDROID_17) {
+        device.executeShellCommand("pm grant $APP android.permission.ACCESS_LOCAL_NETWORK")
+    }
+}
+
+private const val ANDROID_17 = 37
 
 /** Opens the app on the remote. The first time it pairs with `tools/fake-tv`, which must run with `--pin 1234`. */
 internal fun MacrobenchmarkScope.openRemote() {
