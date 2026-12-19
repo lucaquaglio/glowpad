@@ -1,27 +1,50 @@
 # Telecomando OLED
 
-A phone app to control the **Philips 65OLED803** TV (4K OLED, Android TV, 3-sided Ambilight).
+A native Android app to control the **Philips 65OLED803** TV (4K OLED, Android TV, 3-sided Ambilight) over Wi-Fi.
 
-## Status
+## Tech stack
+
+Kotlin 2.5, Jetpack Compose with Material 3, Navigation 3, Hilt, coroutines and Flow, Ktor for the TV's JointSPACE API.
+Versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml); shared build setup lives in the
+[`build-logic`](build-logic) convention plugins.
+
+| Module | Purpose |
+| --- | --- |
+| `app` | Single activity, navigation, app-wide wiring |
+| `core:designsystem` | Theme, colors, type and shared components from the mock |
+| `core:model` | Plain Kotlin domain types |
+| `core:network` | JointSPACE HTTP client (pure JVM) |
+| `core:data` | Repositories, storage of paired TVs and credentials |
+| `feature:pairing` | TV discovery and PIN pairing |
+| `feature:remote` | Remote keys, volume, channels, power |
+| `feature:ambilight` | Ambilight modes, colors and brightness |
+| `feature:sources` | Inputs and apps |
+
+## Build and run
+
+Requirements: JDK 21 and the Android SDK (compile SDK 37.2, min SDK 26).
+
+```bash
+./gradlew :app:assembleDebug        # debug APK
+./gradlew :app:installDebug         # install on a connected device or emulator
+./gradlew testDebugUnitTest test    # unit and Robolectric UI tests
+./gradlew ktlintCheck detekt lint   # style and static analysis
+```
+
+## Design
 
 The approved UI mock lives in `design/`:
 
 - `Connect.dc.html`: pairing with the TV using the PIN shown on screen.
-- `Main.dc.html`: the remote, with three tabs.
-  - **Remote**: power, Back, Home, Menu, D-pad with OK, volume, channels, Mute, Google Assistant, Source, and shortcuts for Netflix, YouTube and Prime Video.
-  - **Ambilight**: Follow video, Follow audio, Fixed color, Lounge and Off modes, plus colors and brightness.
-  - **Sources**: TV, HDMI 1–4, USB and apps.
+- `Main.dc.html`: the remote, with three tabs (Remote, Ambilight, Sources).
 - `canvas.json`: how the screens are laid out on the design canvas.
 
 The `.dc.html` files are the source of a Claude design canvas and don't open on their own in a browser.
 
-## Style
+Style: background `#17151F`, surfaces `#221F2C`, borders `#34303F`, text `#F2EFF7`, secondary text `#A9A3B8`,
+font Hanken Grotesk. The signature element is a small TV at the top of the screen whose Ambilight glow changes color
+with the selected mode.
 
-- Background `#17151F`, surfaces `#221F2C`, borders `#34303F`, text `#F2EFF7`, secondary text `#A9A3B8`.
-- Font: Hanken Grotesk.
-- Signature element: a small TV at the top of the screen whose Ambilight glow changes color with the selected mode.
+## Talking to the TV
 
-## Next steps
-
-- Pick the app platform (for example React Native or Flutter).
-- Talk to the TV through Philips' JointSPACE API (Android TV models, port 1926 with PIN pairing).
+The app speaks Philips JointSPACE API v6 over HTTPS on port 1926 with PIN pairing and HTTP digest auth.
