@@ -24,6 +24,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -102,6 +104,41 @@ class AppLauncherTest {
         installed = installed + "it.rainet.androidtv"
         launcher.all.first { it.size == 3 }
         assertEquals(2, lists)
+    }
+
+    @Test
+    fun `an expired list is read again before opening an app`() = runTest {
+        launcher.launch(AppShortcut.Netflix)
+        time += 11.minutes
+        assertEquals(AppLaunch.Opened, launcher.launch(AppShortcut.Netflix))
+        assertEquals(2, lists)
+    }
+
+    @Test
+    fun `someone already looking gets a new list when it expires or an app doesn't open`() = runTest {
+        val sizes = mutableListOf<Int>()
+        backgroundScope.launch { launcher.all.collect { sizes += it.size } }
+        launcher.all.first { it.size == 2 }
+        time += 11.minutes
+        installed = installed + "it.rainet.androidtv"
+        launcher.all.first { it.size == 3 }
+        launchStatus = HttpStatusCode.InternalServerError
+        assertEquals(AppLaunch.Failed, launcher.launch(AppShortcut.Netflix))
+        installed = installed + "com.spotify.tv.android"
+        launcher.all.first { it.size == 4 }
+        runCurrent()
+        assertEquals(listOf(0, 2, 3, 4), sizes)
+        assertEquals(3, lists)
+    }
+
+    @Test
+    fun `a tap while the list is being read waits for it instead of asking twice`() = runTest {
+        listDelayMillis = 1_000
+        val looking = async { listed() }
+        val opening = async { launcher.launch(AppShortcut.Netflix) }
+        assertEquals(AppLaunch.Opened, opening.await())
+        looking.await()
+        assertEquals(1, lists)
     }
 
     @Test

@@ -30,7 +30,7 @@ class TvLiveValuesTest {
 
     private var volume = 12
     private var channel: Int? = 1
-    private var app = "org.droidtv.playtv"
+    private var app: String? = "org.droidtv.playtv"
     private var status = HttpStatusCode.OK
     private var calls = 0
 
@@ -47,7 +47,7 @@ class TvLiveValuesTest {
                     val body = if (request.url.encodedPath.endsWith("audio/volume")) {
                         """{"muted":false,"current":$volume,"min":0,"max":60}"""
                     } else if (request.url.encodedPath.endsWith("activities/current")) {
-                        """{"component":{"packageName":"$app","className":"NA"}}"""
+                        app?.let { """{"component":{"packageName":"$it","className":"NA"}}""" } ?: "{}"
                     } else if (channel == null) {
                         "{}"
                     } else {
@@ -109,9 +109,10 @@ class TvLiveValuesTest {
     }
 
     @Test
-    fun `an answer without a channel clears it`() = runTest {
+    fun `an answer without a channel or an app clears it`() = runTest {
         val live = live()
         channel = null
+        app = null
         advanceTimeBy(1_100)
         assertEquals(LiveValues(TvVolume(12), channel = null, app), live.values.value)
     }
