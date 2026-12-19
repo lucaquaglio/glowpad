@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Ambilight glow: orange left, cyan right, violet top -->
+    <path android:fillColor="#99FF7A3D" android:pathData="M24,40h10v28h-10z" />
+    <path android:fillColor="#992EC5D3" android:pathData="M74,40h10v28h-10z" />
+    <path android:fillColor="#889B5CFF" android:pathData="M34,30h40v8h-40z" />
+    <!-- Screen -->
+    <path android:fillColor="#FF0A090D" android:strokeColor="#FFF2EFF7" android:strokeWidth="2"
+        android:pathData="M32,38h44v32h-44z" />
+    <!-- Stand -->
+    <path android:fillColor="#FFF2EFF7" android:pathData="M46,74h16v3h-16z" />
+</vector>
