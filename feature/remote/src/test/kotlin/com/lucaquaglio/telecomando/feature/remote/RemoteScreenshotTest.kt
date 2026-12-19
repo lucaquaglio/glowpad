@@ -32,6 +32,7 @@ class RemoteScreenshotTest {
         feedback: RemoteFeedback? = null,
         live: LiveValues = LiveValues(),
         allowed: Boolean = true,
+        switchingPower: Boolean = false,
     ) = captureRoboImage("src/test/screenshots/$name.png") {
         TelecomandoTheme {
             Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
@@ -41,6 +42,8 @@ class RemoteScreenshotTest {
                     live = live,
                     onKey = {},
                     onApp = {},
+                    onPower = {},
+                    switchingPower = switchingPower,
                     onPairAgain = {},
                     hasNetworkPermission = allowed,
                 )
@@ -72,6 +75,15 @@ class RemoteScreenshotTest {
 
     @Test
     fun standby() = snap("remote_standby", ConnectionState.Standby(tv))
+
+    @Test
+    fun turningOff() = snap(
+        "remote_turning_off",
+        ConnectionState.Connected(tv),
+        KeyFeedback(TvKey.Standby, true, 1),
+        live,
+        switchingPower = true,
+    )
 
     @Test
     fun unauthorized() = snap("remote_unauthorized", ConnectionState.Unauthorized(tv))
