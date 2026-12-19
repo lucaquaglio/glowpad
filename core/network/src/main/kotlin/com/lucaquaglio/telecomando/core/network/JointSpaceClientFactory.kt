@@ -29,6 +29,6 @@ object JointSpaceClientFactory {
                 connectionPool(okhttp3.ConnectionPool(2, 5, TimeUnit.MINUTES))
             }
         }
-        return JointSpaceClient(endpoint, engine, credentials, timeouts)
+        return JointSpaceClient(endpoint, engine, credentials, timeouts) { trustManager.rejectedCertificate }
     }
 }

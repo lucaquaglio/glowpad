@@ -17,12 +17,18 @@ import javax.net.ssl.X509TrustManager
  */
 class PinnedTrustManager(private val pinnedSha256: String?, private val onCertificateSeen: (String) -> Unit = {}) :
     X509TrustManager {
+    /** True once this trust manager has refused a certificate that doesn't match the pin. */
+    @Volatile
+    var rejectedCertificate: Boolean = false
+        private set
+
     override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
         // No expiry check: TVs keep their self-signed certificate for years, and the pin is what we trust.
         val leaf = chain.firstOrNull() ?: throw CertificateException("The TV sent no certificate")
         val fingerprint = sha256(leaf)
         onCertificateSeen(fingerprint)
         if (pinnedSha256 != null && !pinnedSha256.equals(fingerprint, ignoreCase = true)) {
+            rejectedCertificate = true
             throw CertificateMismatchException(expected = pinnedSha256, actual = fingerprint)
         }
     }

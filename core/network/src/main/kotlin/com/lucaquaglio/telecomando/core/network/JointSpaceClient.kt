@@ -40,6 +40,7 @@ class JointSpaceClient(
     engine: HttpClientEngine,
     credentials: () -> TvCredentials?,
     timeouts: Timeouts = Timeouts(),
+    @PublishedApi internal val certificateRejected: () -> Boolean = { false },
 ) : AutoCloseable {
 
     /** Connect fails fast so an unreachable TV shows as offline quickly; requests get a little longer. */
@@ -113,7 +114,9 @@ class JointSpaceClient(
     } catch (e: TvException) {
         TvResult.Failure(e.error)
     } catch (e: Exception) {
-        TvResult.Failure(e.toTvError())
+        // OkHttp may try another route after a failed handshake and report that failure instead, so the trust
+        // manager's own record is the reliable signal that the certificate was refused.
+        TvResult.Failure(if (certificateRejected()) TvError.CertificateMismatch else e.toTvError())
     }
 }
 
@@ -128,7 +131,7 @@ val JointSpaceJson = Json {
 
 @PublishedApi
 internal fun Throwable.toTvError(): TvError {
-    val chain = generateSequence(this) { it.cause }.toList()
+    val chain = generateSequence(this) { it.cause }.flatMap { sequenceOf(it) + it.suppressed }.toList()
     return chain.firstNotNullOfOrNull(::classify)
         ?: when {
             chain.any { it is SSLException } -> TvError.Protocol("TLS handshake failed: $message")
