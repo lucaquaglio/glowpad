@@ -37,6 +37,9 @@ jobs:
       - name: Unit and Robolectric tests
         run: ./gradlew testDebugUnitTest :core:model:test :core:network:test
 
+      - name: Screenshot tests (Roborazzi)
+        run: ./gradlew verifyRoborazziDebug
+
       - name: Android Lint
         run: ./gradlew lintDebug
 
