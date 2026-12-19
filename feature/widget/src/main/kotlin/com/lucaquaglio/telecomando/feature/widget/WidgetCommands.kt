@@ -57,8 +57,8 @@ internal class WidgetCommands @Inject constructor(
                 val tv = tapped.await() ?: return@request
                 // Stays connected for a while, so that the next taps on volume are quick.
                 val following = launch { connection.state.collect {} }
-                show(tap, WidgetStatus(R.string.widget_sending))
-                show(tap, remote.run(command, tv, connection.check(tv)).status())
+                show(tap, WidgetStatus(R.string.widget_sending, tvId = tv.id))
+                show(tap, remote.run(command, tv, connection.check(tv)).status().copy(tvId = tv.id))
                 delay(SHOWN_FOR)
                 show(tap, null)
                 following.cancel()

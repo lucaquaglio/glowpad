@@ -70,7 +70,7 @@ internal class RemoteWidget : GlanceAppWidget() {
         provideContent {
             val tv by commands.tv.collectAsState(firstTv)
             val status by commands.status.collectAsState()
-            WidgetContent(tv, status)
+            WidgetContent(tv, status?.takeIf { it.isAbout(tv) })
         }
     }
 }
