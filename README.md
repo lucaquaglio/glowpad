@@ -31,6 +31,12 @@ Requirements: JDK 21 and the Android SDK (compile SDK 37.2, min SDK 26).
 ./gradlew ktlintCheck detekt lint   # style and static analysis
 ```
 
+## Workflow
+
+Each roadmap work item (WI-NN) is one pull request from a `wi-NN-short-name` branch, squash-merged into `main`.
+[CI](.github/workflows/ci.yml) runs ktlint, detekt, unit and Robolectric tests, Android Lint and the debug build on
+every pull request; Renovate opens grouped dependency updates on Monday mornings.
+
 ## Design
 
 The approved UI mock lives in `design/`:

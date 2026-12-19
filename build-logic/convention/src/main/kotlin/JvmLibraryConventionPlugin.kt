@@ -14,7 +14,10 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply(libs.pluginId("kotlin-jvm"))
         configureStaticAnalysis()
         configureKotlinJvm()
-        tasks.withType<Test>().configureEach { useJUnitPlatform() }
+        tasks.withType<Test>().configureEach {
+            useJUnitPlatform()
+            failOnNoDiscoveredTests.set(false)
+        }
         dependencies {
             add("testImplementation", platform(libs.lib("junit5-bom")))
             add("testImplementation", libs.lib("junit5-jupiter"))

@@ -35,6 +35,8 @@ internal fun Project.configureKotlinAndroid(commonExtension: CommonExtension) {
         // Robolectric fetches its Android runtime jars from Maven Central, not its default GCP mirror.
         systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
         systemProperty("robolectric.dependency.repo.id", "central")
+        // Modules get their first tests in later work items.
+        failOnNoDiscoveredTests.set(false)
     }
     configureKotlin()
 }
