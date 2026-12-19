@@ -2,6 +2,7 @@ package com.lucaquaglio.telecomando.core.data.remote
 
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.connection.TvConnection
+import com.lucaquaglio.telecomando.core.data.connection.firstAnswer
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
@@ -53,10 +54,7 @@ class TvPower(val connection: StateFlow<ConnectionState>) {
 
     /** For a tap made outside the app, where nothing may have been watching the TV: first finds out how it is. */
     suspend fun toggleOnceKnown(press: suspend (TvKey) -> TvResult<Unit>) {
-        withTimeoutOrNull(FIRST_ANSWER) {
-            connection.first { it is ConnectionState.Connected || it is ConnectionState.Standby }
-        } ?: return
-        toggle(press)
+        if (connection.firstAnswer() != null) toggle(press)
     }
 
     /** The TV certainly didn't act. After a timeout or a lost connection, it may have got the key all the same. */
@@ -65,6 +63,5 @@ class TvPower(val connection: StateFlow<ConnectionState>) {
 
     companion object {
         val TIMEOUT = 10.seconds
-        val FIRST_ANSWER = 5.seconds
     }
 }

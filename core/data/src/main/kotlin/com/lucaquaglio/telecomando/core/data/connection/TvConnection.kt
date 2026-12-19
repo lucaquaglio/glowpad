@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -55,6 +56,16 @@ sealed interface ConnectionState {
     /** The TV shows a different certificate from the one seen at pairing: pair again to trust it. */
     data class CertificateChanged(val tv: PairedTv) : ConnectionState
 }
+
+/**
+ * For a tap made outside the app, where nothing may have been watching the TV: waits until it says whether it's on.
+ * Null if it doesn't within five seconds.
+ */
+suspend fun Flow<ConnectionState>.firstAnswer(): ConnectionState? = withTimeoutOrNull(FIRST_ANSWER) {
+    first { it is ConnectionState.Connected || it is ConnectionState.Standby }
+}
+
+private val FIRST_ANSWER = 5.seconds
 
 private fun ConnectionState.named(name: String): ConnectionState = when (this) {
     ConnectionState.NoTv -> this
