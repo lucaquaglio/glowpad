@@ -1,0 +1,75 @@
+# Google Play listing
+
+Paste these texts into the Play Console. `python3 docs/store/check.py` checks them against Play's limits.
+
+## en-US title
+
+Telecomando OLED
+
+## en-US short description
+
+Remote for Philips Android TVs: keys, volume, Ambilight, sources and apps.
+
+## en-US full description
+
+Control your Philips Android TV from your phone, over your own Wi-Fi.
+
+• Remote: arrows, OK, Back, Home, volume, channels and mute. Your phone's volume keys work too.
+• Ambilight: follow the video, pick a fixed color or a mode, set the brightness.
+• Sources and apps: switch between HDMI inputs and open Netflix, YouTube or Prime Video.
+• Widget and Quick Settings tiles: power, volume, mute and Ambilight without opening the app.
+• More than one TV: pair them all and switch between them.
+
+Pairing takes a moment: pick your TV and enter the code it shows.
+
+Private by design: no account, no ads, no tracking. Commands go from your phone to your TV and nowhere else.
+
+What you need: a Philips TV with Android TV that speaks JointSPACE version 6, on the same network as your phone. The app is developed on a 65OLED803; other models may work in part.
+
+This is an independent app. It is not made, endorsed or supported by Philips, TP Vision or Google. Philips and Ambilight are trademarks of their owners.
+
+## it-IT title
+
+Telecomando OLED
+
+## it-IT short description
+
+Telecomando per TV Philips Android: tasti, volume, Ambilight, sorgenti e app.
+
+## it-IT full description
+
+Controlla la tua TV Philips con Android TV dal telefono, attraverso il Wi-Fi di casa.
+
+• Telecomando: frecce, OK, Indietro, Home, volume, canali e muto. Funzionano anche i tasti volume del telefono.
+• Ambilight: segui il video, scegli un colore fisso o una modalità, regola la luminosità.
+• Sorgenti e app: passa da un ingresso HDMI all'altro e apri Netflix, YouTube o Prime Video.
+• Widget e riquadri delle Impostazioni rapide: accensione, volume, muto e Ambilight senza aprire l'app.
+• Più TV: abbinale tutte e passa dall'una all'altra.
+
+L'abbinamento richiede un attimo: scegli la TV e inserisci il codice che mostra.
+
+Privata per scelta: nessun account, nessuna pubblicità, nessun tracciamento. I comandi vanno dal telefono alla TV e da nessun'altra parte.
+
+Cosa serve: una TV Philips con Android TV che usi JointSPACE versione 6, sulla stessa rete del telefono. L'app è sviluppata su una 65OLED803; altri modelli potrebbero funzionare solo in parte.
+
+Questa è un'app indipendente. Non è realizzata, approvata o supportata da Philips, TP Vision o Google. Philips e Ambilight sono marchi dei rispettivi proprietari.
+
+# Play Console answers
+
+| Question | Answer |
+| --- | --- |
+| App or game, price | App, free, category Tools |
+| Ads | No |
+| Data safety: collects or shares user data | No. Commands go straight to the user's own TV on the local network |
+| App access | Needs a compatible TV; explain this to the reviewers and attach a short video |
+| Target audience | 18 and over, so that the rules for children's apps don't apply |
+| Foreground service `connectedDevice` | Keeps the connection to the TV while a command from a tile or the widget is sent |
+| Privacy policy | Public address of [`privacy-policy.md`](../privacy-policy.md) |
+
+# Before publishing
+
+- Replace `CONTACT_EMAIL` in the privacy policy, and publish that page at a public address. This repository is private.
+- Try the app on the real TV: every claim in the description so far rests on a simulated one, except HDMI 1, the source
+  list, Ambilight and standby.
+- Turning the TV on from standby isn't confirmed on the real TV.
+- Graphics: `icon.png`, `feature.png`, and the phone screenshots in `en-US` and `it-IT`.
