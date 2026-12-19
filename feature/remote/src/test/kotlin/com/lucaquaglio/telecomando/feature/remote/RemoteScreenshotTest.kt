@@ -3,9 +3,12 @@ package com.lucaquaglio.telecomando.feature.remote
 import androidx.compose.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
+import com.lucaquaglio.telecomando.core.data.remote.LiveValues
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoColors
 import com.lucaquaglio.telecomando.core.designsystem.theme.TelecomandoTheme
 import com.lucaquaglio.telecomando.core.model.PairedTv
+import com.lucaquaglio.telecomando.core.network.audio.TvVolume
+import com.lucaquaglio.telecomando.core.network.channel.TvChannel
 import com.lucaquaglio.telecomando.core.network.input.TvKey
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,26 +22,42 @@ import org.robolectric.annotation.GraphicsMode
 class RemoteScreenshotTest {
     private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
 
-    private fun snap(name: String, state: ConnectionState, feedback: KeyFeedback? = null, allowed: Boolean = true) =
-        captureRoboImage("src/test/screenshots/$name.png") {
-            TelecomandoTheme {
-                Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
-                    RemoteContent(
-                        connection = state,
-                        feedback = feedback,
-                        onKey = {},
-                        onPairAgain = {},
-                        hasNetworkPermission = allowed,
-                    )
-                }
+    private val live = LiveValues(TvVolume(18), TvChannel("1", "Rai 1"))
+
+    private fun snap(
+        name: String,
+        state: ConnectionState,
+        feedback: KeyFeedback? = null,
+        live: LiveValues = LiveValues(),
+        allowed: Boolean = true,
+    ) = captureRoboImage("src/test/screenshots/$name.png") {
+        TelecomandoTheme {
+            Surface(color = TelecomandoColors.Ink, contentColor = TelecomandoColors.Text) {
+                RemoteContent(
+                    connection = state,
+                    feedback = feedback,
+                    live = live,
+                    onKey = {},
+                    onPairAgain = {},
+                    hasNetworkPermission = allowed,
+                )
             }
         }
+    }
 
     @Test
-    fun connected() = snap("remote_connected", ConnectionState.Connected(tv), KeyFeedback(TvKey.Home, true, 1))
+    fun connected() = snap("remote_connected", ConnectionState.Connected(tv), KeyFeedback(TvKey.Home, true, 1), live)
 
     @Test
-    fun keyFailed() = snap("remote_key_failed", ConnectionState.Connected(tv), KeyFeedback(TvKey.Ok, false, 1))
+    fun muted() = snap(
+        "remote_muted",
+        ConnectionState.Connected(tv),
+        KeyFeedback(TvKey.Mute, true, 1),
+        live.copy(volume = TvVolume(18, muted = true)),
+    )
+
+    @Test
+    fun keyFailed() = snap("remote_key_failed", ConnectionState.Connected(tv), KeyFeedback(TvKey.Ok, false, 1), live)
 
     @Test
     fun standby() = snap("remote_standby", ConnectionState.Standby(tv))
