@@ -5,14 +5,35 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+// A release is built from a tag: v1.2.3 gives -PreleaseVersion=1.2.3 and version code 10203. Play takes each code once.
+val releaseVersion = providers.gradleProperty("releaseVersion").orElse("0.1.0").get()
+val versionParts = releaseVersion.split('.').map { it.toIntOrNull() }
+require(versionParts.size == 3 && versionParts.all { it != null && it in 0..99 }) {
+    "releaseVersion must look like 1.2.3, with numbers up to 99: $releaseVersion"
+}
+
+// The upload key stays out of the repository. Without it the release build isn't signed.
+val uploadKeystore = providers.environmentVariable("UPLOAD_KEYSTORE_FILE").orNull
+
 android {
     namespace = "com.lucaquaglio.telecomando"
 
     defaultConfig {
         applicationId = "com.lucaquaglio.telecomando"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionParts.fold(0) { code, part -> code * 100 + (part ?: 0) }
+        versionName = releaseVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = providers.environmentVariable("UPLOAD_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("UPLOAD_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("UPLOAD_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
@@ -20,6 +41,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

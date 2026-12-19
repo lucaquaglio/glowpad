@@ -55,6 +55,8 @@ Each roadmap work item (WI-NN) is one pull request from a `wi-NN-short-name` bra
 [CI](.github/workflows/ci.yml) runs ktlint, detekt, unit and Robolectric tests, Android Lint and the debug build on
 every pull request; Renovate opens grouped dependency updates on Monday mornings.
 
+A tag such as `v1.2.3` builds a signed app bundle for Google Play: see [Releasing](docs/release.md).
+
 ## Design
 
 The approved UI mock lives in `design/`:
