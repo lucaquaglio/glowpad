@@ -4,6 +4,7 @@ import com.lucaquaglio.telecomando.core.data.connection.ConnectionState
 import com.lucaquaglio.telecomando.core.data.remote.AppLaunch
 import com.lucaquaglio.telecomando.core.data.remote.AppShortcut
 import com.lucaquaglio.telecomando.core.data.remote.LiveValues
+import com.lucaquaglio.telecomando.core.model.PairedTv
 import com.lucaquaglio.telecomando.core.network.TvError
 import com.lucaquaglio.telecomando.core.network.TvResult
 import com.lucaquaglio.telecomando.core.network.input.TvKey
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -28,8 +30,9 @@ class RemoteViewModelTest {
     private var refreshes = 0
     private var sent = 0
     private var appResult = AppLaunch.Opened
+    private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
+    private val connection = MutableStateFlow<ConnectionState>(ConnectionState.NoTv)
     private val viewModel by lazy {
-        val connection = MutableStateFlow(ConnectionState.NoTv)
         RemoteViewModel(connection, MutableStateFlow(LiveValues()), { refreshes++ }, { appResult }) {
             delay(100)
             sent++
@@ -96,6 +99,48 @@ class RemoteViewModelTest {
         viewModel.repeat(TvKey.VolumeUp)
         advanceUntilIdle()
         assertEquals(2, sent)
+    }
+
+    @Test
+    fun `a second tap on power is ignored until the TV has switched`() = runTest(dispatcher) {
+        connection.value = ConnectionState.Connected(tv)
+        viewModel.togglePower()
+        advanceTimeBy(3_000)
+        viewModel.togglePower()
+        advanceTimeBy(3_000)
+        assertEquals(1, sent)
+        assertEquals(true, viewModel.switchingPower.value)
+        connection.value = ConnectionState.Standby(tv)
+        advanceTimeBy(1)
+        assertEquals(false, viewModel.switchingPower.value)
+        viewModel.togglePower()
+        advanceTimeBy(200)
+        assertEquals(2, sent)
+        connection.value = ConnectionState.Connected(tv)
+        advanceTimeBy(1)
+        assertEquals(false, viewModel.switchingPower.value)
+    }
+
+    @Test
+    fun `power can be tapped again when the key fails or the TV never switches`() = runTest(dispatcher) {
+        connection.value = ConnectionState.Connected(tv)
+        result = TvResult.Failure(TvError.Offline)
+        viewModel.togglePower()
+        advanceTimeBy(200)
+        assertEquals(false, viewModel.switchingPower.value)
+        result = TvResult.Success(Unit)
+        viewModel.togglePower()
+        advanceUntilIdle()
+        assertEquals(false, viewModel.switchingPower.value)
+        assertEquals(2, sent)
+    }
+
+    @Test
+    fun `power does nothing while the TV can't be reached`() = runTest(dispatcher) {
+        connection.value = ConnectionState.Offline(tv)
+        viewModel.togglePower()
+        advanceUntilIdle()
+        assertEquals(0, sent)
     }
 
     /** Failure events a newly opened screen receives. */

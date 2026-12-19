@@ -58,6 +58,7 @@ fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewM
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
+    val switchingPower by viewModel.switchingPower.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(viewModel, haptics) {
         viewModel.failures.collect { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
@@ -72,6 +73,8 @@ fun RemoteScreen(onPairAgain: () -> Unit, viewModel: RemoteViewModel = hiltViewM
         live = live,
         onKey = viewModel::press,
         onApp = viewModel::open,
+        onPower = viewModel::togglePower,
+        switchingPower = switchingPower,
         onPairAgain = onPairAgain,
         hasNetworkPermission = network.granted,
         onRequestPermission = network.request,
@@ -85,9 +88,11 @@ fun RemoteContent(
     feedback: RemoteFeedback?,
     onKey: (TvKey) -> Unit,
     onApp: (AppShortcut) -> Unit,
+    onPower: () -> Unit,
     onPairAgain: () -> Unit,
     modifier: Modifier = Modifier,
     live: LiveValues = LiveValues(),
+    switchingPower: Boolean = false,
     hasNetworkPermission: Boolean = true,
     onRequestPermission: () -> Unit = {},
 ) {
@@ -106,7 +111,18 @@ fun RemoteContent(
             .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        RemoteHeader(connection)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            RemoteHeader(connection, Modifier.weight(1f))
+            PowerButton(
+                connection = connection,
+                switching = switchingPower,
+                reachable = hasNetworkPermission,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onPower()
+                },
+            )
+        }
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
