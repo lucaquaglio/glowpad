@@ -54,3 +54,4 @@ with the selected mode.
 ## Talking to the TV
 
 The app speaks Philips JointSPACE API v6 over HTTPS on port 1926 with PIN pairing and HTTP digest auth.
+[ADR 0001](docs/adr/0001-talk-to-the-tv-over-jointspace.md) lists the calls it uses and how they behaved on the real TV.
