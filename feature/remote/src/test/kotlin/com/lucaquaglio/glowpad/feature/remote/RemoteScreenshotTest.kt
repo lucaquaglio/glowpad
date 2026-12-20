@@ -5,6 +5,7 @@ import com.lucaquaglio.glowpad.core.data.remote.AppLaunch
 import com.lucaquaglio.glowpad.core.data.remote.AppShortcut
 import com.lucaquaglio.glowpad.core.data.remote.LiveValues
 import com.lucaquaglio.glowpad.core.data.remote.NowPlaying
+import com.lucaquaglio.glowpad.core.data.remote.WakeFailure
 import com.lucaquaglio.glowpad.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.glowpad.core.model.PairedTv
 import com.lucaquaglio.glowpad.core.network.audio.TvVolume
@@ -32,6 +33,7 @@ class RemoteScreenshotTest {
         live: LiveValues = LiveValues(),
         allowed: Boolean = true,
         switchingPower: Boolean = false,
+        wakeFailure: WakeFailure.Reason? = null,
     ) = snapScreen(name) {
         RemoteContent(
             connection = state,
@@ -42,6 +44,7 @@ class RemoteScreenshotTest {
             onApp = {},
             onPower = {},
             switchingPower = switchingPower,
+            wakeFailure = wakeFailure,
             onPairAgain = {},
             hasNetworkPermission = allowed,
             glow = AmbilightGlow.followVideo(brightness = 0.7f),
@@ -90,6 +93,10 @@ class RemoteScreenshotTest {
 
     @Test
     fun offline() = snap("remote_offline", ConnectionState.Offline(tv))
+
+    @Test
+    fun wakeFailed() =
+        snap("remote_wake_failed", ConnectionState.Offline(tv), wakeFailure = WakeFailure.Reason.NoAnswer)
 
     @Test
     fun noNetworkPermission() = snap("remote_no_permission", ConnectionState.Offline(tv), allowed = false)

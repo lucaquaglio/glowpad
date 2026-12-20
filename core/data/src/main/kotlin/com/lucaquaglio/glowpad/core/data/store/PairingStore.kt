@@ -23,6 +23,9 @@ interface PairingStore {
 
     /** Saves [tv] (replacing an earlier pairing with the same TV) and makes it the current one. */
     suspend fun save(tv: PairedTv)
+
+    /** Remembers the hardware addresses of the TV with [id], so the app can wake it later. */
+    suspend fun rememberMacAddresses(id: String, macs: List<String>)
 }
 
 /** Everything the store keeps, serialized to JSON and then encrypted as one blob. */
@@ -42,6 +45,7 @@ internal data class StoredTv(
     @SerialName("auth_key") val authKey: String,
     @SerialName("cert_sha256") val certificateSha256: String,
     @SerialName("paired_at") val pairedAtMillis: Long = 0,
+    @SerialName("macs") val macAddresses: List<String> = emptyList(),
 ) {
     val id: String get() = toModel().id
 }
@@ -89,11 +93,16 @@ internal class DataStorePairingStore @Inject constructor(private val dataStore: 
 
     override suspend fun move(id: String, host: String) = update { it.move(id, host) }
 
+    override suspend fun rememberMacAddresses(id: String, macs: List<String>) =
+        update { it.rememberMacAddresses(id, macs) }
+
     private suspend fun update(change: (StoredPairings) -> StoredPairings) {
         dataStore.updateData { change(it) }
     }
 }
 
-private fun StoredTv.toModel() = PairedTv(host, name, deviceId, authKey, certificateSha256, pairedAtMillis)
+private fun StoredTv.toModel() =
+    PairedTv(host, name, deviceId, authKey, certificateSha256, pairedAtMillis, macAddresses)
 
-private fun PairedTv.toStored() = StoredTv(host, name, deviceId, authKey, certificateSha256, pairedAtMillis)
+private fun PairedTv.toStored() =
+    StoredTv(host, name, deviceId, authKey, certificateSha256, pairedAtMillis, macAddresses)

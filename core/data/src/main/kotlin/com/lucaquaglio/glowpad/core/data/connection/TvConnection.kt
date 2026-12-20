@@ -8,8 +8,12 @@ import com.lucaquaglio.glowpad.core.network.TvCredentials
 import com.lucaquaglio.glowpad.core.network.TvEndpoint
 import com.lucaquaglio.glowpad.core.network.TvError
 import com.lucaquaglio.glowpad.core.network.TvResult
+import com.lucaquaglio.glowpad.core.network.getOrNull
 import com.lucaquaglio.glowpad.core.network.power.PowerState
 import com.lucaquaglio.glowpad.core.network.power.powerState
+import com.lucaquaglio.glowpad.core.network.wake.macAddresses
+import java.io.IOException
+import java.security.GeneralSecurityException
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -63,14 +67,15 @@ sealed interface ConnectionState {
     data class CertificateChanged(override val tv: PairedTv) : ConnectionState
 }
 
-private fun ConnectionState.named(name: String): ConnectionState = when (this) {
+/** The same state for [latest], the TV as the store has it now: a new name or newly learnt addresses. */
+private fun ConnectionState.about(latest: PairedTv): ConnectionState = when (this) {
     ConnectionState.NoTv -> this
-    is ConnectionState.Connecting -> copy(tv = tv.copy(name = name))
-    is ConnectionState.Connected -> copy(tv = tv.copy(name = name))
-    is ConnectionState.Standby -> copy(tv = tv.copy(name = name))
-    is ConnectionState.Offline -> copy(tv = tv.copy(name = name))
-    is ConnectionState.Unauthorized -> copy(tv = tv.copy(name = name))
-    is ConnectionState.CertificateChanged -> copy(tv = tv.copy(name = name))
+    is ConnectionState.Connecting -> copy(tv = latest)
+    is ConnectionState.Connected -> copy(tv = latest)
+    is ConnectionState.Standby -> copy(tv = latest)
+    is ConnectionState.Offline -> copy(tv = latest)
+    is ConnectionState.Unauthorized -> copy(tv = latest)
+    is ConnectionState.CertificateChanged -> copy(tv = latest)
 }
 
 /** What a TV said to a poll that started after [asked] calls of [TvConnection.check]. */
@@ -78,8 +83,19 @@ private data class Answer(val state: ConnectionState, val asked: Int) {
     fun isShownBy(shown: ConnectionState) = shown::class == state::class && shown.tv?.id == state.tv?.id
 }
 
-/** What a connection depends on: everything but the name. */
-private fun PairedTv.link(): PairedTv = copy(name = "")
+/** Like [PairingStore.rememberMacAddresses]; if the phone can't save them, the app asks again next time. */
+private suspend fun PairingStore.rememberQuietly(id: String, macs: List<String>) {
+    try {
+        rememberMacAddresses(id, macs)
+    } catch (_: IOException) {
+        // Asked again later.
+    } catch (_: GeneralSecurityException) {
+        // Likewise.
+    }
+}
+
+/** What a connection depends on: everything but the name and the hardware addresses. */
+private fun PairedTv.link(): PairedTv = copy(name = "", macAddresses = emptyList())
 
 /** Builds the pinned, authenticated client for a paired TV; replaced in tests. */
 fun interface TvClientFactory {
@@ -99,7 +115,8 @@ internal class DefaultTvClientFactory @Inject constructor() : TvClientFactory {
  * [HEARTBEAT] (so a change shows within two seconds) and backs off up to [MAX_BACKOFF] while the TV is offline;
  * it stops when nobody is looking, such as when the app is in the background. After [FAILURES_BEFORE_SEARCH]
  * polls in a row without the right TV it also looks for it at another address, which takes effect through the store.
- * A new name changes [state] but keeps the link.
+ * A new name changes [state] but keeps the link. The first time a TV answers without known hardware addresses, it
+ * asks for them and stores them, for waking the TV from deep standby later.
  */
 @Singleton
 class TvConnection internal constructor(
@@ -130,8 +147,8 @@ class TvConnection internal constructor(
                 current?.let { (forgotten, _) -> discard(forgotten) }
                 flowOf(ConnectionState.NoTv)
             } else {
-                val names = store.currentTv.filter { it?.link() == tv.link() }.map { it?.name ?: tv.name }
-                watch(tv).combine(names) { state, name -> state.named(name) }
+                val latest = store.currentTv.filter { it?.link() == tv.link() }.map { it ?: tv }
+                watch(tv).combine(latest) { state, current -> state.about(current) }
             }
         }
         .distinctUntilChanged()
@@ -171,11 +188,19 @@ class TvConnection internal constructor(
         var failures = 0
         var misses = 0
         var search: Job? = null
+        var askedForMacs = tv.macAddresses.isNotEmpty()
         while (true) {
             val asked = asks.get()
             val next = poll(tv)
             send(next)
             answers.value = Answer(next, asked)
+            if (!askedForMacs && (next is ConnectionState.Connected || next is ConnectionState.Standby)) {
+                askedForMacs = true
+                launch {
+                    val macs = clientFor(tv).macAddresses().getOrNull()
+                    if (!macs.isNullOrEmpty()) store.rememberQuietly(tv.id, macs)
+                }
+            }
             failures = if (next is ConnectionState.Offline) failures + 1 else 0
             // Another TV at this address means that this one has moved.
             val missing = next is ConnectionState.Offline || next is ConnectionState.CertificateChanged

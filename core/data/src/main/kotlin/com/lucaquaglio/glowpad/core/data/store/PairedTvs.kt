@@ -48,3 +48,6 @@ internal fun StoredPairings.forget(id: String): StoredPairings {
 
 internal fun StoredPairings.move(id: String, host: String): StoredPairings =
     copy(tvs = tvs.map { if (it.id == id) it.copy(host = host) else it }, currentId = current?.id)
+
+internal fun StoredPairings.rememberMacAddresses(id: String, macs: List<String>): StoredPairings =
+    copy(tvs = tvs.map { if (it.id == id) it.copy(macAddresses = macs) else it }, currentId = current?.id)

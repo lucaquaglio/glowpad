@@ -29,7 +29,9 @@ import com.lucaquaglio.glowpad.core.data.remote.ConnectionInputSelector
 import com.lucaquaglio.glowpad.core.data.remote.ConnectionKeySender
 import com.lucaquaglio.glowpad.core.data.remote.InputSelector
 import com.lucaquaglio.glowpad.core.data.remote.KeySender
+import com.lucaquaglio.glowpad.core.data.remote.MagicPacketWaker
 import com.lucaquaglio.glowpad.core.data.remote.TvApps
+import com.lucaquaglio.glowpad.core.data.remote.TvWaker
 import com.lucaquaglio.glowpad.core.data.store.DataStorePairingStore
 import com.lucaquaglio.glowpad.core.data.store.EncryptedPairingsSerializer
 import com.lucaquaglio.glowpad.core.data.store.KeystoreSecretCipher
@@ -95,6 +97,9 @@ internal interface DataModule {
 
     @Binds
     fun keySender(impl: ConnectionKeySender): KeySender
+
+    @Binds
+    fun tvWaker(impl: MagicPacketWaker): TvWaker
 
     @Binds
     fun appLauncher(impl: ConnectionAppLauncher): AppLauncher

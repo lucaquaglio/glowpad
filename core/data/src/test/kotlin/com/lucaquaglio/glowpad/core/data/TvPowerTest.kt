@@ -2,6 +2,7 @@ package com.lucaquaglio.glowpad.core.data
 
 import com.lucaquaglio.glowpad.core.data.connection.ConnectionState
 import com.lucaquaglio.glowpad.core.data.remote.TvPower
+import com.lucaquaglio.glowpad.core.data.remote.WakeFailure
 import com.lucaquaglio.glowpad.core.model.PairedTv
 import com.lucaquaglio.glowpad.core.network.TvResult
 import com.lucaquaglio.glowpad.core.network.input.TvKey
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TvPowerTest {
@@ -23,7 +25,20 @@ class TvPowerTest {
         TvResult.Success(Unit)
     }
 
-    private fun TestScope.power() = TvPower(connection, backgroundScope)
+    private var wakes = 0
+    private var retries = 0
+
+    private fun TestScope.power() = TvPower(
+        connection = connection,
+        scope = backgroundScope,
+        waker = {
+            wakes++
+            true
+        },
+        retry = { retries++ },
+    )
+
+    private val wakeable = tv.copy(macAddresses = listOf("aa:bb:cc:00:11:22"))
 
     @Test
     fun `taps count as one while the TV switches`() = runTest {
@@ -52,6 +67,64 @@ class TvPowerTest {
         connection.value = ConnectionState.Standby(tv)
         runCurrent()
         assertEquals(false, power.switching.value)
+    }
+
+    @Test
+    fun `an offline TV is woken until it answers`() = runTest {
+        val power = power()
+        connection.value = ConnectionState.Offline(wakeable)
+        launch { power.toggle(press = press) }
+        runCurrent()
+        assertEquals(true, power.switching.value)
+        advanceTimeBy(4_100)
+        assertEquals(3, wakes)
+        assertEquals(3, retries)
+        connection.value = ConnectionState.Connected(wakeable)
+        runCurrent()
+        advanceTimeBy(10_000)
+        assertEquals(3, wakes)
+        assertEquals(false, power.switching.value)
+        assertEquals(emptyList<TvKey>(), pressed)
+        assertNull(power.wakeFailure.value)
+    }
+
+    @Test
+    fun `a TV that only wakes to standby gets the power key as well`() = runTest {
+        val power = power()
+        connection.value = ConnectionState.Offline(wakeable)
+        launch { power.toggle(press = press) }
+        runCurrent()
+        connection.value = ConnectionState.Standby(wakeable)
+        runCurrent()
+        assertEquals(listOf(TvKey.Standby), pressed)
+        assertEquals(true, power.switching.value)
+        connection.value = ConnectionState.Connected(wakeable)
+        runCurrent()
+        assertEquals(false, power.switching.value)
+    }
+
+    @Test
+    fun `a TV that never answers is reported`() = runTest {
+        val power = power()
+        connection.value = ConnectionState.Offline(wakeable)
+        launch { power.toggle(press = press) }
+        advanceTimeBy(30_100)
+        assertEquals(false, power.switching.value)
+        assertEquals(WakeFailure(wakeable.id, WakeFailure.Reason.NoAnswer), power.wakeFailure.value)
+        // The next tap tries again.
+        launch { power.toggle(press = press) }
+        runCurrent()
+        assertNull(power.wakeFailure.value)
+    }
+
+    @Test
+    fun `a TV without a known address can't be woken`() = runTest {
+        val power = power()
+        connection.value = ConnectionState.Offline(tv)
+        power.toggle(press = press)
+        assertEquals(0, wakes)
+        assertEquals(false, power.switching.value)
+        assertEquals(WakeFailure(tv.id, WakeFailure.Reason.UnknownAddress), power.wakeFailure.value)
     }
 
     @Test

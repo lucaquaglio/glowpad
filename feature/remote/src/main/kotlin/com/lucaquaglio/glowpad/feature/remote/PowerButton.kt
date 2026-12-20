@@ -13,9 +13,9 @@ import com.lucaquaglio.glowpad.core.designsystem.icon.GlowpadIcons
 import com.lucaquaglio.glowpad.core.designsystem.theme.GlowpadColors
 
 /**
- * Turns the TV off, or on again from standby. Light while the TV is on, like the mock; greyed out while the TV
- * can't be reached or is still [switching], because the TV's power key is a toggle and a second tap would undo
- * the first.
+ * Turns the TV off, or on again from standby, or wakes it with Wake-on-LAN while it doesn't answer. Light while the
+ * TV is on, like the mock; greyed out while the phone may not use the network or the TV is still [switching],
+ * because the TV's power key is a toggle and a second tap would undo the first.
  */
 @Composable
 internal fun PowerButton(
@@ -26,10 +26,11 @@ internal fun PowerButton(
     modifier: Modifier = Modifier,
 ) {
     val on = connection is ConnectionState.Connected
-    val enabled = reachable && !switching && (on || connection is ConnectionState.Standby)
+    val off = connection is ConnectionState.Standby || connection is ConnectionState.Offline
+    val enabled = reachable && !switching && (on || off)
     val label = when {
         on -> R.string.remote_power_off
-        connection is ConnectionState.Standby -> R.string.remote_power_on
+        off -> R.string.remote_power_on
         else -> R.string.remote_key_standby
     }
     RemoteKey(
