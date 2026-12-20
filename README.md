@@ -1,41 +1,88 @@
-# Glowpad
+<div align="center">
 
-A native Android app to control the **Philips 65OLED803** TV (4K OLED, Android TV, 3-sided Ambilight) over Wi-Fi.
+<img src="docs/store/feature.png" alt="Glowpad" width="720">
 
-## Tech stack
+### Your Philips Android TV, Ambilight included, from your phone.
 
-Kotlin 2.5, Jetpack Compose with Material 3, Navigation 3, Hilt, coroutines and Flow, Ktor for the TV's JointSPACE API.
-Versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml); shared build setup lives in the
-[`build-logic`](build-logic) convention plugins.
+[![CI](https://github.com/lucaquaglio/glowpad/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lucaquaglio/glowpad/actions/workflows/ci.yml)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-2EC5D3?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-9B5CFF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-FF7A3D?logo=jetpackcompose&logoColor=white)
+![English and Italian](https://img.shields.io/badge/languages-English_%C2%B7_Italian-4A4558)
 
-| Module | Purpose |
+[Features](#features) · [Compatibility](#compatibility) · [Getting started](#getting-started) · [Architecture](#architecture) · [Contributing](#contributing)
+
+</div>
+
+Glowpad is a native Android remote that talks straight to your TV over your home network. No account, no ads, no
+tracking, and no server in between.
+
+<table>
+  <tr>
+    <td><img src="docs/store/en-US/1-remote.png" alt="Remote tab: arrows, OK, volume, channels and app shortcuts" width="200"></td>
+    <td><img src="docs/store/en-US/2-ambilight.png" alt="Ambilight tab: modes, fixed colors and brightness" width="200"></td>
+    <td><img src="docs/store/en-US/3-sources.png" alt="Sources tab: TV, HDMI 1 to 4 and USB" width="200"></td>
+    <td><img src="docs/store/en-US/4-pairing.png" alt="Pairing: the TVs found on the network" width="200"></td>
+  </tr>
+</table>
+
+## Features
+
+- 🎮 **Remote:** arrows, OK, Back, Home, Menu, volume, channels, mute and power. The phone's volume keys work too.
+- 🌈 **Ambilight:** follow the video or the audio, pick a fixed color, choose Lounge, and set the brightness.
+- 📺 **Sources and apps:** switch between TV, HDMI and USB, and open Netflix, YouTube or Prime Video.
+- ⚡ **Widget and Quick Settings tiles:** power, volume, mute and Ambilight without opening the app.
+- 🏠 **More than one TV:** pair them all and switch between them.
+- 🔒 **Private by design:** pairings are encrypted on the phone, and commands go only to your TV. See the
+  [privacy policy](docs/privacy-policy.md).
+
+## Compatibility
+
+| | Requirement |
 | --- | --- |
-| `app` | Single activity, navigation, app-wide wiring |
-| `core:designsystem` | Theme, colors, type and shared components from the mock |
-| `core:model` | Plain Kotlin domain types |
-| `core:network` | JointSPACE HTTP client (pure JVM) |
-| `core:data` | Repositories, storage of paired TVs and credentials |
-| `feature:pairing` | TV discovery and PIN pairing |
-| `feature:remote` | Remote keys, volume, channels, power |
-| `feature:ambilight` | Ambilight modes, colors and brightness |
-| `feature:sources` | Inputs and apps |
-| `feature:tiles` | Quick Settings tiles: power and mute |
-| `core:testing` | Screenshots in both languages, with accessibility checks |
-| `feature:widget` | Home screen widget: power, volume and Ambilight |
-| `benchmark` | Baseline Profile and start-up benchmark |
+| **TV** | Philips with Android TV and JointSPACE API v6, generally models from 2016 on |
+| **Phone** | Android 8.0 (API 26) or later |
+| **Network** | Phone and TV on the same home network; the TV can use Wi-Fi or cable |
 
-## Build and run
+Glowpad is developed on a **Philips 65OLED803**, the only model tried so far. Others may work only in part, and
+Philips TVs without Android TV aren't supported.
 
-Requirements: JDK 21 and the Android SDK (compile SDK 37.2, min SDK 26).
+On the real TV, waking it after a long standby and the HDMI 2 to 4 and USB inputs are still to be confirmed.
+[ADR 0001](docs/adr/0001-talk-to-the-tv-over-jointspace.md) lists what was tested and what is still open.
+
+## Getting started
+
+You need JDK 21 and the Android SDK (compile SDK 37.2).
 
 ```bash
-./gradlew :app:assembleDebug        # debug APK
+git clone https://github.com/lucaquaglio/glowpad.git
+cd glowpad
 ./gradlew :app:installDebug         # install on a connected device or emulator
-./gradlew testDebugUnitTest test    # unit and Robolectric UI tests
-./gradlew ktlintCheck detekt lint   # style and static analysis
 ```
 
-### Start-up performance
+Then open the app, pick your TV and enter the code it shows.
+
+### No TV at hand?
+
+A simulated TV lets you try every screen on an emulator. It needs Python 3 and `openssl`:
+
+```bash
+python3 tools/fake-tv/fake_tv.py --pin 1234
+```
+
+In the app, enter `10.0.2.2` as the TV's IP address, then `1234` as the code.
+
+### Useful commands
+
+| Command | What it does |
+| --- | --- |
+| `./gradlew :app:assembleDebug` | Builds the debug APK |
+| `./gradlew testDebugUnitTest test` | Runs unit and Robolectric UI tests |
+| `./gradlew verifyRoborazziDebug` | Compares the screens with the saved screenshots |
+| `./gradlew ktlintCheck detekt lint` | Checks style and runs static analysis |
+
+<details>
+<summary><b>Start-up performance: recording the Baseline Profile</b></summary>
 
 `app/src/release/generated/baselineProfiles` lists the code that Android compiles when the app is installed. Record it
 again after larger changes to the screens, on an emulator (Android 13 or later, in English):
@@ -50,30 +97,62 @@ Both install the release build on **every** connected device, and recording dele
 `ANDROID_SERIAL` to choose one. On a phone leave out `suppressErrors`. Times from an emulator show differences between
 builds, not how fast a phone is.
 
-## Workflow
+</details>
 
-Each roadmap work item (WI-NN) is one pull request from a `wi-NN-short-name` branch, squash-merged into `main`.
-[CI](.github/workflows/ci.yml) runs ktlint, detekt, unit and Robolectric tests, Android Lint and the debug build on
-every pull request; Renovate opens grouped dependency updates on Monday mornings.
+## Architecture
 
-A tag such as `v1.2.3` builds a signed app bundle for Google Play: see [Releasing](docs/release.md).
-The store texts and pictures are in [`docs/store`](docs/store/listing.md), next to the [privacy policy](docs/privacy-policy.md).
+A single-activity, multi-module app: features don't depend on each other, and only `core:network` speaks to the TV's API.
 
-## Design
+```mermaid
+flowchart LR
+    app[app] --> screens["feature: pairing · remote<br>ambilight · sources"]
+    app --> quick["feature: tiles · widget"]
+    screens --> data[core:data]
+    quick --> data
+    screens --> ds[core:designsystem]
+    quick --> ds
+    data --> network[core:network]
+    network --> model[core:model]
+    network -- "HTTPS :1926" --> tv(["Philips TV<br>JointSPACE v6"])
+```
 
-The approved UI mock lives in `design/`:
+| Module | Purpose |
+| --- | --- |
+| `app` | Single activity, navigation, app-wide wiring |
+| `core:designsystem` | Theme, colors, type and shared components |
+| `core:model` | Plain Kotlin domain types |
+| `core:network` | JointSPACE HTTP client (pure JVM) |
+| `core:data` | Repositories, storage of paired TVs and credentials |
+| `core:testing` | Screenshots in both languages, with accessibility checks |
+| `feature:pairing` | TV discovery and PIN pairing |
+| `feature:remote` | Remote keys, volume, channels, power |
+| `feature:ambilight` | Ambilight modes, colors and brightness |
+| `feature:sources` | Inputs and apps |
+| `feature:tiles` | Quick Settings tiles: power and mute |
+| `feature:widget` | Home screen widget: power, volume and Ambilight |
+| `benchmark` | Baseline Profile and start-up benchmark |
 
-- `Connect.dc.html`: pairing with the TV using the PIN shown on screen.
-- `Main.dc.html`: the remote, with three tabs (Remote, Ambilight, Sources).
-- `canvas.json`: how the screens are laid out on the design canvas.
+**Built with** Kotlin, Jetpack Compose with Material 3, Navigation 3, Hilt, coroutines and Flow, Ktor, DataStore and
+Glance. Versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml), shared build setup in the
+[`build-logic`](build-logic) convention plugins.
 
-The `.dc.html` files are the source of a Claude design canvas and don't open on their own in a browser.
+**Talking to the TV:** JointSPACE v6 over HTTPS, with PIN pairing and HTTP digest auth. The app pins the TV's
+certificate at pairing, so it recognizes the same TV even when its address changes.
 
-Style: background `#17151F`, surfaces `#221F2C`, borders `#34303F`, text `#F2EFF7`, secondary text `#A9A3B8`,
-font Hanken Grotesk. The signature element is a small TV at the top of the screen whose Ambilight glow changes color
-with the selected mode.
+## Contributing
 
-## Talking to the TV
+Each change is one pull request, squash-merged into `main`; roadmap items (WI-NN) use a `wi-NN-short-name` branch.
+[CI](.github/workflows/ci.yml) runs ktlint, detekt, unit and Robolectric tests, screenshot tests, Android Lint and the
+debug build on every pull request. Renovate opens grouped dependency updates on Monday mornings.
 
-The app speaks Philips JointSPACE API v6 over HTTPS on port 1926 with PIN pairing and HTTP digest auth.
-[ADR 0001](docs/adr/0001-talk-to-the-tv-over-jointspace.md) lists the calls it uses and how they behaved on the real TV.
+| Document | What's inside |
+| --- | --- |
+| [ADR 0001](docs/adr/0001-talk-to-the-tv-over-jointspace.md) | The TV calls the app uses and how they behaved on the real TV |
+| [Releasing](docs/release.md) | How a tag such as `v1.2.3` becomes a signed bundle on Google Play |
+| [Store listing](docs/store/listing.md) | Google Play texts and pictures |
+| [Design mock](design) | Source of the approved UI mock, a Claude design canvas that doesn't open on its own in a browser |
+
+## Disclaimer
+
+Glowpad is an independent app. It is **not made, endorsed or supported by Philips, TP Vision or Google**. Philips and
+Ambilight are trademarks of their owners, as are the other product names mentioned here.
