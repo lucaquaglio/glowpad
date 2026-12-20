@@ -100,9 +100,13 @@ internal class DefaultPairingRepository @Inject constructor(
         when (val result = client.requestPairing(device)) {
             is TvResult.Success -> {
                 next.challenge = result.value
+                Log.i(TAG, "The TV shows a code, valid for ${result.value.timeoutSeconds} s")
                 TvResult.Success(next.id)
             }
-            is TvResult.Failure -> result
+            is TvResult.Failure -> {
+                Log.w(TAG, "The TV showed no code: ${result.error}")
+                result
+            }
         }
     }
 
@@ -110,7 +114,10 @@ internal class DefaultPairingRepository @Inject constructor(
         val current = attempt.get()
         val challenge = current?.challenge ?: return@withLock TvResult.Failure(TvError.PairingRefused(NOT_STARTED))
         val tv = current.granted ?: when (val result = current.client.grantPairing(current.device, challenge, pin)) {
-            is TvResult.Failure -> return@withLock result
+            is TvResult.Failure -> {
+                Log.w(TAG, "The TV did not confirm the code: ${result.error}")
+                return@withLock result
+            }
             is TvResult.Success -> {
                 val certificate = current.certificate
                     ?: return@withLock TvResult.Failure(TvError.Protocol("The TV's certificate was not seen"))
@@ -126,6 +133,7 @@ internal class DefaultPairingRepository @Inject constructor(
         }
         storage { store.save(tv) } ?: return@withLock TvResult.Failure(TvError.Storage)
         if (attempt.compareAndSet(current, null)) current.client.close()
+        Log.i(TAG, "Paired and saved")
         TvResult.Success(tv)
     }
 
