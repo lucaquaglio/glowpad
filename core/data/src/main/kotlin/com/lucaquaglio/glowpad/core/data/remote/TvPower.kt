@@ -87,7 +87,7 @@ class TvPower(
 
     /**
      * Sends Wake-on-LAN packets every [WAKE_INTERVAL] and checks the TV again each time, for [WAKE_TIMEOUT] at most.
-     * Nothing here is a toggle, so leaving the screen simply stops it.
+     * Nothing here is a toggle, so leaving the screen simply stops it, and so does choosing or forgetting a TV.
      */
     private suspend fun wake(tv: PairedTv, press: suspend (TvKey) -> TvResult<Unit>) {
         if (!_switching.compareAndSet(expect = false, update = true)) return
@@ -107,15 +107,17 @@ class TvPower(
                             delay(WAKE_INTERVAL)
                         }
                     }
-                    connection.first { it.isAwake() && it.tv?.id == tv.id }.also { sender.cancel() }
+                    connection.first { it.tv?.id != tv.id || it.isAwake() }.also { sender.cancel() }
                 }
             }
             if (woken == null) _wakeFailure.value = WakeFailure(tv.id, WakeFailure.Reason.NoAnswer)
         } finally {
             _switching.value = false
         }
-        // Up, but only as far as networked standby: the screen needs the power key as well.
-        if (woken is ConnectionState.Standby) toggle(woken, press)
+        // Up, but only as far as networked standby: the screen needs the power key as well. Asked again now, because
+        // the TV may have gone on by itself meanwhile, and the key is a toggle that would turn it off again.
+        val now = connection.value
+        if (woken is ConnectionState.Standby && now is ConnectionState.Standby && now.tv.id == tv.id) switch(now, press)
     }
 
     private fun ConnectionState.isAwake() = this is ConnectionState.Connected || this is ConnectionState.Standby

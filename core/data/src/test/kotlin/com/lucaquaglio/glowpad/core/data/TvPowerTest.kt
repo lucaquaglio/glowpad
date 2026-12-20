@@ -104,6 +104,35 @@ class TvPowerTest {
     }
 
     @Test
+    fun `a TV that went on by itself doesn't get the power key`() = runTest {
+        val power = power()
+        connection.value = ConnectionState.Offline(wakeable)
+        launch { power.toggle(press = press) }
+        runCurrent()
+        // Seen in standby, but on by the time the wake has stopped.
+        connection.value = ConnectionState.Standby(wakeable)
+        connection.value = ConnectionState.Connected(wakeable)
+        runCurrent()
+        assertEquals(emptyList<TvKey>(), pressed)
+    }
+
+    @Test
+    fun `choosing another TV stops the wake`() = runTest {
+        val power = power()
+        connection.value = ConnectionState.Offline(wakeable)
+        launch { power.toggle(press = press) }
+        runCurrent()
+        val other = tv.copy(deviceId = "other")
+        connection.value = ConnectionState.Standby(other)
+        runCurrent()
+        assertEquals(false, power.switching.value)
+        assertNull(power.wakeFailure.value)
+        assertEquals(emptyList<TvKey>(), pressed)
+        advanceTimeBy(10_000)
+        assertEquals(1, wakes)
+    }
+
+    @Test
     fun `a TV that never answers is reported`() = runTest {
         val power = power()
         connection.value = ConnectionState.Offline(wakeable)

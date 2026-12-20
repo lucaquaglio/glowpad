@@ -46,6 +46,7 @@ class TvConnectionTest {
     private var created = 0
     private var searches = 0
     private var macRequests = 0
+    private var failedMacRequests = 0
 
     /** The engine runs on the test scheduler, so virtual time covers the requests too. */
     private fun TestScope.clients() = TvClientFactory { paired ->
@@ -57,6 +58,7 @@ class TvConnectionTest {
                 addHandler { request ->
                     if (request.url.encodedPath.endsWith("network/devices")) {
                         macRequests++
+                        if (macRequests <= failedMacRequests) throw ConnectException("refused")
                         return@addHandler respond(
                             """[{"id":"eth0","type":"Ethernet","mac":"AA:BB:CC:00:11:22"},""" +
                                 """{"id":"wlan0","type":"Wifi","mac":"aa:bb:cc:00:11:33"}]""",
@@ -113,6 +115,21 @@ class TvConnectionTest {
         assertEquals(1, created)
         advanceTimeBy(3_100)
         assertEquals(1, macRequests)
+    }
+
+    @Test
+    fun `a failed request for the hardware addresses is tried again later`() = runTest {
+        val unknown = tv.copy(macAddresses = emptyList())
+        store.tv.value = unknown
+        failedMacRequests = 1
+        val connection = connection()
+        runCurrent()
+        assertEquals(emptyList<String>(), connection.state.value.tv?.macAddresses)
+        advanceTimeBy(20_000)
+        assertEquals(1, macRequests)
+        advanceTimeBy(15_000)
+        assertEquals(2, macRequests)
+        assertEquals(listOf("aa:bb:cc:00:11:22", "aa:bb:cc:00:11:33"), connection.state.value.tv?.macAddresses)
     }
 
     @Test

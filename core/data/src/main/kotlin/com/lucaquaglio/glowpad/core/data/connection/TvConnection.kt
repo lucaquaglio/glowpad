@@ -83,14 +83,39 @@ private data class Answer(val state: ConnectionState, val asked: Int) {
     fun isShownBy(shown: ConnectionState) = shown::class == state::class && shown.tv?.id == state.tv?.id
 }
 
-/** Like [PairingStore.rememberMacAddresses]; if the phone can't save them, the app asks again next time. */
-private suspend fun PairingStore.rememberQuietly(id: String, macs: List<String>) {
-    try {
-        rememberMacAddresses(id, macs)
-    } catch (_: IOException) {
-        // Asked again later.
-    } catch (_: GeneralSecurityException) {
-        // Likewise.
+/** Like [PairingStore.rememberMacAddresses], but false instead of an exception if the phone can't save them. */
+private suspend fun PairingStore.rememberQuietly(id: String, macs: List<String>): Boolean = try {
+    rememberMacAddresses(id, macs)
+    true
+} catch (_: IOException) {
+    false
+} catch (_: GeneralSecurityException) {
+    false
+}
+
+/**
+ * Asks a TV for its hardware addresses until they are saved: right away, then again after [RETRY_ANSWERS] answers,
+ * twice that, and so on, at most [MAX_ATTEMPTS] times for one connection, so a TV that never says doesn't cost a
+ * request on every heartbeat.
+ */
+private class MacLearning(@Volatile private var learnt: Boolean) {
+    private var attempts = 0
+    private var answersSince = 0
+    private var running: Job? = null
+
+    /** Called for each answer from the TV; [learn] returns true once the addresses are saved. */
+    fun onAnswer(scope: CoroutineScope, learn: suspend () -> Boolean) {
+        answersSince++
+        val due = answersSince > RETRY_ANSWERS * attempts && attempts < MAX_ATTEMPTS
+        if (learnt || running?.isActive == true || !due) return
+        attempts++
+        answersSince = 0
+        running = scope.launch { if (learn()) learnt = true }
+    }
+
+    companion object {
+        const val RETRY_ANSWERS = 30
+        const val MAX_ATTEMPTS = 4
     }
 }
 
@@ -188,17 +213,16 @@ class TvConnection internal constructor(
         var failures = 0
         var misses = 0
         var search: Job? = null
-        var askedForMacs = tv.macAddresses.isNotEmpty()
+        val macs = MacLearning(learnt = tv.macAddresses.isNotEmpty())
         while (true) {
             val asked = asks.get()
             val next = poll(tv)
             send(next)
             answers.value = Answer(next, asked)
-            if (!askedForMacs && (next is ConnectionState.Connected || next is ConnectionState.Standby)) {
-                askedForMacs = true
-                launch {
-                    val macs = clientFor(tv).macAddresses().getOrNull()
-                    if (!macs.isNullOrEmpty()) store.rememberQuietly(tv.id, macs)
+            if (next is ConnectionState.Connected || next is ConnectionState.Standby) {
+                macs.onAnswer(this) {
+                    val found = clientFor(tv).macAddresses().getOrNull()
+                    !found.isNullOrEmpty() && store.rememberQuietly(tv.id, found)
                 }
             }
             failures = if (next is ConnectionState.Offline) failures + 1 else 0

@@ -41,28 +41,24 @@ object MagicPacket {
      */
     suspend fun send(macs: List<String>, host: String): Boolean = withContext(Dispatchers.IO) {
         val targets = (broadcastAddresses() + listOfNotNull(resolve(host))).distinct()
-        var sent = false
-        DatagramSocket().use { socket ->
-            socket.broadcast = true
-            for (mac in macs) {
-                val packet = of(mac)
-                for (target in targets) {
-                    for (port in PORTS) {
-                        sent = trySend(socket, DatagramPacket(packet, packet.size, target, port)) || sent
-                    }
-                }
+        val packets = macs.map(::of).flatMap { packet ->
+            targets.flatMap { target -> PORTS.map { port -> DatagramPacket(packet, packet.size, target, port) } }
+        }
+        // The socket itself may fail too, for instance without network access: that is a wake that didn't go out.
+        guarded(false) {
+            DatagramSocket().use { socket ->
+                socket.broadcast = true
+                packets.map { packet -> guarded(false) { socket.send(packet).let { true } } }.any { it }
             }
         }
-        sent
     }
 
-    private fun trySend(socket: DatagramSocket, packet: DatagramPacket): Boolean = try {
-        socket.send(packet)
-        true
+    private inline fun <T> guarded(fallback: T, block: () -> T): T = try {
+        block()
     } catch (_: IOException) {
-        false
+        fallback
     } catch (_: SecurityException) {
-        false
+        fallback
     }
 
     private fun resolve(host: String): InetAddress? = try {
