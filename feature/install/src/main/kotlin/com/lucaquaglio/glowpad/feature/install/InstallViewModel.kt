@@ -12,7 +12,9 @@ import com.lucaquaglio.glowpad.core.network.adb.InstallResult
 import com.lucaquaglio.glowpad.core.network.adb.InstallStep
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class InstallState(
     val tvName: String = "",
@@ -58,6 +61,9 @@ class InstallViewModel internal constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), InstallState())
 
     fun pick(uri: Uri) = replaceJob {
+        // Until the new file is checked there's nothing to install.
+        apk.value = null
+        progress.value = InstallProgress.Idle
         val picked = installer.inspect(uri)
         apk.value = picked
         progress.value = if (picked == null) InstallProgress.NotAnApk else InstallProgress.Idle
@@ -79,10 +85,10 @@ class InstallViewModel internal constructor(
 
     private fun replaceJob(block: suspend () -> Unit) {
         val previous = job
-        job = viewModelScope.launch {
-            // Waits too: a cancelled installation may still report a step until it ends.
-            previous?.cancel()
-            previous?.join()
+        previous?.cancel()
+        // Started at once and not cancelled while it waits, so a third job waits for the first one too.
+        job = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable) { previous?.join() }
             block()
         }
     }

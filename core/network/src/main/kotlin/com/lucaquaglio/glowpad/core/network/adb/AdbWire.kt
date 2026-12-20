@@ -6,11 +6,16 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.time.Duration
 
 internal class AdbMessage(val command: Int, val arg0: Int, val arg1: Int, val payload: ByteArray = ByteArray(0))
 
 /** Reads and writes ADB packets: a header of six little-endian numbers, then the payload. */
-internal class AdbWire(input: InputStream, private val output: OutputStream) {
+internal class AdbWire(
+    input: InputStream,
+    private val output: OutputStream,
+    private val writes: WriteWatch = WriteWatch(Duration.INFINITE),
+) {
     private val input = DataInputStream(input)
 
     fun send(message: AdbMessage) {
@@ -23,8 +28,10 @@ internal class AdbWire(input: InputStream, private val output: OutputStream) {
             .putInt(checksum(message.payload))
             .putInt(message.command.inv())
             .put(message.payload)
-        output.write(packet.array())
-        output.flush()
+        writes.write {
+            output.write(packet.array())
+            output.flush()
+        }
     }
 
     fun receive(): AdbMessage {

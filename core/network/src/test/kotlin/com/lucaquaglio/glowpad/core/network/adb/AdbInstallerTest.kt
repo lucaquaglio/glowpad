@@ -3,6 +3,7 @@ package com.lucaquaglio.glowpad.core.network.adb
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -12,10 +13,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -85,6 +88,42 @@ class AdbInstallerTest {
         assertEquals(failed(InstallError.Unsupported), install())
         tv.close()
         assertEquals(failed(InstallError.Unreachable), install())
+    }
+
+    @Test
+    fun `answers that no TV would give end in an error`() = runBlocking {
+        tv.answer = "x".repeat(100_000)
+        assertEquals(failed(InstallError.Interrupted), install())
+        tv.token = ByteArray(500)
+        assertEquals(failed(InstallError.Unsupported), install())
+    }
+
+    @Test
+    fun `cancelling doesn't wait for a file that is stuck`() = runBlocking {
+        val release = CountDownLatch(1)
+        val stuck = ApkSource(10) {
+            release.await()
+            throw IOException("too late")
+        }
+        val job = launch(Dispatchers.Default) { install(stuck) }
+        withTimeout(10.seconds) {
+            while (tv.services.isEmpty()) delay(10.milliseconds)
+            job.cancel()
+            job.join()
+        }
+        release.countDown()
+    }
+
+    @Test
+    fun `a write that takes too long is noticed, a finished one isn't`() = runBlocking {
+        val watch = WriteWatch(100.milliseconds)
+        watch.write {}
+        assertNull(withTimeoutOrNull(300.milliseconds) { watch.awaitStuck() })
+        val release = CountDownLatch(1)
+        val writer = launch(Dispatchers.IO) { watch.write { release.await() } }
+        withTimeout(10.seconds) { watch.awaitStuck() }
+        release.countDown()
+        writer.join()
     }
 
     @Test

@@ -69,16 +69,19 @@ internal fun InstallContent(state: InstallState, actions: InstallActions, modifi
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        val running = state.progress is InstallProgress.Running
-        if (!running) Guide()
+        val running = state.progress as? InstallProgress.Running
+        if (running == null) Guide()
         state.apk?.let { PickedApk(it) }
         Status(state.progress)
-        if (running) {
-            TextKey(
-                label = stringResource(R.string.install_cancel),
-                onClick = actions.onCancel,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            )
+        if (running != null) {
+            // Once the TV has the whole APK, it can't be stopped from here.
+            if (running.step != InstallStep.Installing) {
+                TextKey(
+                    label = stringResource(R.string.install_cancel),
+                    onClick = actions.onCancel,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                )
+            }
         } else if (state.apk == null) {
             PrimaryButton(stringResource(R.string.install_pick), actions.onPick)
         } else {
@@ -138,12 +141,18 @@ private fun Status(progress: InstallProgress) {
         is InstallProgress.Running -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val step = progress.step
             Message(step.text())
-            // TalkBack reads the message above.
-            val bar = Modifier.fillMaxWidth().clearAndSetSemantics {}
             if (step is InstallStep.Sending) {
-                LinearProgressIndicator(progress = { step.progress }, modifier = bar, color = GlowpadColors.Accent)
+                LinearProgressIndicator(
+                    progress = { step.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = GlowpadColors.Accent,
+                )
             } else {
-                LinearProgressIndicator(modifier = bar, color = GlowpadColors.Accent)
+                // It only moves: TalkBack reads the message above.
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    color = GlowpadColors.Accent,
+                )
             }
         }
     }

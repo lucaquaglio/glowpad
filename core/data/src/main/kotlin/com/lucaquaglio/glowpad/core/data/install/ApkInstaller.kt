@@ -7,6 +7,7 @@ import android.util.Log
 import com.lucaquaglio.glowpad.core.data.connection.BackgroundAccess
 import com.lucaquaglio.glowpad.core.data.store.SecretCipher
 import com.lucaquaglio.glowpad.core.model.PairedTv
+import com.lucaquaglio.glowpad.core.network.abandonable
 import com.lucaquaglio.glowpad.core.network.adb.AdbInstaller
 import com.lucaquaglio.glowpad.core.network.adb.AdbKey
 import com.lucaquaglio.glowpad.core.network.adb.ApkSource
@@ -20,8 +21,6 @@ import java.io.InputStream
 import java.security.GeneralSecurityException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** A file picked on the phone. */
 data class ApkFile(val uri: Uri, val name: String, val size: Long)
@@ -43,7 +42,7 @@ internal class AdbApkInstaller @Inject constructor(
     private val keys = AdbKeyStore(File(context.noBackupFilesDir, "adb-key.bin"), cipher)
     private val adb = AdbInstaller()
 
-    override suspend fun inspect(uri: Uri): ApkFile? = withContext(Dispatchers.IO) {
+    override suspend fun inspect(uri: Uri): ApkFile? = abandonable {
         try {
             val size = size(uri)
             if (size > 0 && open(uri).use { it.startsLikeApk() }) ApkFile(uri, name(uri), size) else null

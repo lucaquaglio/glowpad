@@ -114,7 +114,7 @@ internal fun SourcesContent(
         TextKey(
             label = stringResource(R.string.sources_install),
             onClick = onInstall,
-            enabled = enabled,
+            // Also while the remote isn't connected: installing takes another way to the TV.
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         )
     }

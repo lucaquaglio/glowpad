@@ -1,5 +1,6 @@
 package com.lucaquaglio.glowpad.core.network.adb
 
+import com.lucaquaglio.glowpad.core.network.abandonable
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetSocketAddress
@@ -7,12 +8,9 @@ import java.net.Socket
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Installs apps through the debugging service (adbd) of an Android TV, which its user has to turn on. It speaks only
@@ -22,18 +20,28 @@ class AdbInstaller(private val adbPort: Int = DEFAULT_PORT, private val approval
     suspend fun install(host: String, key: AdbKey, apk: ApkSource, onStep: (InstallStep) -> Unit): InstallResult =
         coroutineScope {
             val socket = Socket()
-            // Blocking reads don't notice a cancellation: closing the socket ends them.
-            val closer = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) {
-                try {
-                    awaitCancellation()
-                } finally {
-                    socket.close()
-                }
+            // Through a channel, so that no step is reported once this call has ended.
+            val steps = Channel<InstallStep>(Channel.UNLIMITED)
+            val reporter = launch { for (step in steps) onStep(step) }
+            val writes = WriteWatch(WRITE_TIMEOUT)
+            val watchdog = launch {
+                writes.awaitStuck()
+                socket.close()
             }
             try {
-                withContext(Dispatchers.IO) { socket.install(host, key, apk, onStep) }
+                val result = abandonable {
+                    try {
+                        socket.install(host, key, apk, writes) { steps.trySend(it) }
+                    } finally {
+                        steps.close()
+                    }
+                }
+                reporter.join()
+                result
             } finally {
-                closer.cancel()
+                // Also ends the reads and writes of a cancelled installation.
+                socket.close()
+                watchdog.cancel()
             }
         }
 
@@ -41,12 +49,13 @@ class AdbInstaller(private val adbPort: Int = DEFAULT_PORT, private val approval
         host: String,
         key: AdbKey,
         apk: ApkSource,
+        writes: WriteWatch,
         onStep: (InstallStep) -> Unit,
     ): InstallResult {
         onStep(InstallStep.Connecting)
         return try {
             open(host)
-            val wire = AdbWire(getInputStream(), getOutputStream())
+            val wire = AdbWire(getInputStream(), getOutputStream(), writes)
             val tv = logIn(wire, key, onStep)
             if (CMD_FEATURE !in tv.features) throw InstallException(InstallError.Unsupported)
             resultOf(send(wire, tv, apk, onStep))
@@ -72,6 +81,9 @@ class AdbInstaller(private val adbPort: Int = DEFAULT_PORT, private val approval
         wire.send(AdbMessage(AdbWire.CONNECT, VERSION, AdbWire.MAX_PAYLOAD, BANNER.toByteArray()))
         var answer = wire.receive()
         if (answer.command == AdbWire.AUTH) {
+            if (answer.arg0 != AUTH_TOKEN || answer.payload.size != TOKEN_BYTES) {
+                throw InstallException(InstallError.Unsupported)
+            }
             wire.send(AdbMessage(AdbWire.AUTH, AUTH_SIGNATURE, 0, key.sign(answer.payload)))
             answer = wire.receive()
         }
@@ -163,11 +175,14 @@ class AdbInstaller(private val adbPort: Int = DEFAULT_PORT, private val approval
         private val CONNECT_TIMEOUT = 5.seconds
         private val ANSWER_TIMEOUT = 10.seconds
         private val TRANSFER_TIMEOUT = 60.seconds
+        private val WRITE_TIMEOUT = 30.seconds
         private val INSTALL_TIMEOUT = 5.minutes
 
         /** The version in which packets carry checksums, which every adbd accepts. */
         private const val VERSION = 0x01000000
         private const val BANNER = "host::features=cmd\u0000"
+        private const val AUTH_TOKEN = 1
+        private const val TOKEN_BYTES = 20
         private const val AUTH_SIGNATURE = 2
         private const val AUTH_PUBLIC_KEY = 3
 

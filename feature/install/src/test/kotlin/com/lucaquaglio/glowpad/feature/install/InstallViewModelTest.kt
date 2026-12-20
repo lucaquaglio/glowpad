@@ -29,11 +29,15 @@ class InstallViewModelTest {
     private val uri = mockk<Uri>()
     private val apk = ApkFile(uri, "app.apk", 10)
     private var readable = true
+    private var inspected = CompletableDeferred(Unit)
     private var result = CompletableDeferred<InstallResult>()
     private val targets = mutableListOf<PairedTv>()
 
     private val installer = object : ApkInstaller {
-        override suspend fun inspect(uri: Uri) = apk.takeIf { readable }
+        override suspend fun inspect(uri: Uri): ApkFile? {
+            inspected.await()
+            return apk.takeIf { readable }
+        }
 
         override suspend fun install(apk: ApkFile, tv: PairedTv, onStep: (InstallStep) -> Unit): InstallResult {
             targets += tv
@@ -77,6 +81,19 @@ class InstallViewModelTest {
         expect(null, InstallProgress.NotAnApk)
         viewModel.install()
         expect(null, InstallProgress.NotAnApk)
+        assertEquals(emptyList<PairedTv>(), targets)
+    }
+
+    @Test
+    fun `while another file is checked the earlier one can't be installed`() = runTest(dispatcher) {
+        backgroundScope.launch { viewModel.state.collect {} }
+        viewModel.pick(uri)
+        expect(apk, InstallProgress.Idle)
+        inspected = CompletableDeferred()
+        viewModel.pick(uri)
+        expect(null, InstallProgress.Idle)
+        viewModel.install()
+        runCurrent()
         assertEquals(emptyList<PairedTv>(), targets)
     }
 

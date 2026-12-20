@@ -19,10 +19,11 @@ import kotlin.concurrent.thread
 /** The debugging service of a TV, as strict as Android 8's: a packet with a wrong checksum ends the connection. */
 class FakeAdbd : AutoCloseable {
     private val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
-    private val token = ByteArray(20) { (it * 11).toByte() }
     private val trusted = CopyOnWriteArrayList<RSAPublicKey>()
 
     val port: Int = server.localPort
+
+    @Volatile var token = ByteArray(20) { (it * 11).toByte() }
     val services = CopyOnWriteArrayList<String>()
 
     @Volatile var approves = true

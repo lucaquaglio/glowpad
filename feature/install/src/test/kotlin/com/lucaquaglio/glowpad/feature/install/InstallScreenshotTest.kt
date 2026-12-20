@@ -31,5 +31,8 @@ class InstallScreenshotTest {
     fun approval() = snap("install_approval", apk, InstallProgress.Running(InstallStep.WaitingForApproval))
 
     @Test
+    fun installing() = snap("install_installing", apk, InstallProgress.Running(InstallStep.Installing))
+
+    @Test
     fun failed() = snap("install_failed", apk, InstallProgress.Failed(InstallError.Unreachable))
 }
