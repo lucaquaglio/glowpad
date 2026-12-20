@@ -8,4 +8,5 @@
     <string name="sources_apps">App</string>
     <string name="sources_list">Mostra l\'elenco sulla TV</string>
     <string name="sources_failed">La TV non ha accettato il comando</string>
+    <string name="sources_install">Installa un\'app dal telefono</string>
 </resources>

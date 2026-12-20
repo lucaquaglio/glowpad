@@ -8,6 +8,7 @@ its own: **what you do in the app goes to your TV, over your own network, and no
 ## What the app sends to your TV
 
 - The commands you give: keys, volume, Ambilight, sources and apps.
+- The APK you choose to install, and a public key that the TV asks you to trust. This connection isn't encrypted.
 - When you pair: the code shown on the TV, your phone's make and model (so that the TV can list it) and a random ID that the
   app makes for itself.
 
@@ -15,8 +16,8 @@ To find the TV, the app looks for devices on your local network. What it finds s
 
 ## What the app keeps on your phone
 
-The address and name of the TVs you paired and the keys they gave. These are encrypted with a key held by Android's
-Keystore, and left out of backups and of transfers to a new phone.
+The address and name of the TVs you paired, the keys they gave, and the key used to install apps. These are encrypted
+with a key held by Android's Keystore, and left out of backups and of transfers to a new phone.
 
 ## How to delete it
 
@@ -42,6 +43,8 @@ un proprio server: **ciò che fai nell'app arriva alla tua TV, attraverso la tua
 ## Cosa invia l'app alla TV
 
 - I comandi che dai: tasti, volume, Ambilight, sorgenti e app.
+- L'APK che scegli di installare e una chiave pubblica che la TV ti chiede di autorizzare. Questo collegamento non è
+  cifrato.
 - Durante l'abbinamento: il codice mostrato dalla TV, marca e modello del telefono (perché la TV possa elencarlo) e un ID
   casuale che l'app crea per sé.
 
@@ -49,8 +52,8 @@ Per trovare la TV, l'app cerca i dispositivi nella rete locale. Ciò che trova r
 
 ## Cosa conserva l'app sul telefono
 
-Indirizzo e nome delle TV abbinate e le chiavi che hanno fornito. Sono cifrati con una chiave custodita dal Keystore di
-Android ed esclusi dai backup e dal trasferimento a un nuovo telefono.
+Indirizzo e nome delle TV abbinate, le chiavi che hanno fornito e quella usata per installare app. Sono cifrati con
+una chiave custodita dal Keystore di Android ed esclusi dai backup e dal trasferimento a un nuovo telefono.
 
 ## Come eliminare questi dati
 

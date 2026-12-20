@@ -24,6 +24,7 @@ class SourcesScreenshotTest {
             onInput = {},
             onList = {},
             onApp = {},
+            onInstall = {},
             modifier = Modifier.padding(20.dp),
         )
     }

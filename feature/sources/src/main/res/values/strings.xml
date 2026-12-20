@@ -13,4 +13,5 @@
     <string name="sources_apps">Apps</string>
     <string name="sources_list">Show the list on the TV</string>
     <string name="sources_failed">The TV didn\'t take that</string>
+    <string name="sources_install">Install an app from this phone</string>
 </resources>

@@ -32,6 +32,8 @@ tracking, and no server in between.
 - 🎮 **Remote:** arrows, OK, Back, Home, Menu, volume, channels, mute and power. The phone's volume keys work too.
 - 🌈 **Ambilight:** follow the video or the audio, pick a fixed color, choose Lounge, and set the brightness.
 - 📺 **Sources and apps:** switch between TV, HDMI and USB, and open Netflix, YouTube or Prime Video.
+- 📦 **Install apps:** send an APK from the phone to the TV, once debugging is turned on there (not yet tried on the
+  real TV).
 - ⚡ **Widget and Quick Settings tiles:** power, volume, mute and Ambilight without opening the app.
 - 🏠 **More than one TV:** pair them all and switch between them.
 - 🔒 **Private by design:** pairings are encrypted on the phone, and commands go only to your TV. See the
@@ -106,7 +108,7 @@ A single-activity, multi-module app: features don't depend on each other, and on
 
 ```mermaid
 flowchart LR
-    app[app] --> screens["feature: pairing · remote<br>ambilight · sources"]
+    app[app] --> screens["feature: pairing · remote<br>ambilight · sources · install"]
     app --> quick["feature: tiles · widget"]
     screens --> data[core:data]
     quick --> data
@@ -115,6 +117,7 @@ flowchart LR
     data --> network[core:network]
     network --> model[core:model]
     network -- "HTTPS :1926" --> tv(["Philips TV<br>JointSPACE v6"])
+    network -- "ADB :5555" --> tv
 ```
 
 | Module | Purpose |
@@ -122,13 +125,14 @@ flowchart LR
 | `app` | Single activity, navigation, app-wide wiring |
 | `core:designsystem` | Theme, colors, type and shared components |
 | `core:model` | Plain Kotlin domain types |
-| `core:network` | JointSPACE HTTP client (pure JVM) |
+| `core:network` | JointSPACE HTTP client and ADB installer (pure JVM) |
 | `core:data` | Repositories, storage of paired TVs and credentials |
 | `core:testing` | Screenshots in both languages, with accessibility checks |
 | `feature:pairing` | TV discovery and PIN pairing |
 | `feature:remote` | Remote keys, volume, channels, power |
 | `feature:ambilight` | Ambilight modes, colors and brightness |
 | `feature:sources` | Inputs and apps |
+| `feature:install` | Installing an APK on the TV |
 | `feature:tiles` | Quick Settings tiles: power and mute |
 | `feature:widget` | Home screen widget: power, volume and Ambilight |
 | `benchmark` | Baseline Profile and start-up benchmark |
@@ -149,6 +153,7 @@ debug build on every pull request. Renovate opens grouped dependency updates on 
 | Document | What's inside |
 | --- | --- |
 | [ADR 0001](docs/adr/0001-talk-to-the-tv-over-jointspace.md) | The TV calls the app uses and how they behaved on the real TV |
+| [ADR 0002](docs/adr/0002-install-apps-over-adb.md) | How the app installs an APK on the TV |
 | [Releasing](docs/release.md) | How a tag such as `v1.2.3` becomes a signed bundle on Google Play |
 | [Store listing](docs/store/listing.md) | Google Play texts and pictures |
 | [Design mock](design) | Source of the approved UI mock, a Claude design canvas that doesn't open on its own in a browser |
