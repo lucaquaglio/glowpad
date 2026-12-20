@@ -9,8 +9,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-9B5CFF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-FF7A3D?logo=jetpackcompose&logoColor=white)
 ![English and Italian](https://img.shields.io/badge/languages-English_%C2%B7_Italian-4A4558)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-2EC5D3)](LICENSE)
 
-[Features](#features) · [Compatibility](#compatibility) · [Getting started](#getting-started) · [Architecture](#architecture) · [Contributing](#contributing)
+[Features](#features) · [Compatibility](#compatibility) · [Getting started](#getting-started) · [Architecture](#architecture) · [Contributing](#contributing) · [License](#license)
 
 </div>
 
@@ -151,6 +152,12 @@ debug build on every pull request. Renovate opens grouped dependency updates on 
 | [Releasing](docs/release.md) | How a tag such as `v1.2.3` becomes a signed bundle on Google Play |
 | [Store listing](docs/store/listing.md) | Google Play texts and pictures |
 | [Design mock](design) | Source of the approved UI mock, a Claude design canvas that doesn't open on its own in a browser |
+
+## License
+
+Copyright 2026 Luca Quaglio. Licensed under the [Apache License 2.0](LICENSE), which doesn't grant rights to the Glowpad
+name. The Hanken Grotesk font has its own license, the
+[SIL Open Font License](core/designsystem/licenses/HankenGrotesk-OFL.txt).
 
 ## Disclaimer
 
