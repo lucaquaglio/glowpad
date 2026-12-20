@@ -14,8 +14,10 @@ import com.lucaquaglio.glowpad.core.network.pairing.PairingChallenge
 import com.lucaquaglio.glowpad.core.network.pairing.PairingDevice
 import com.lucaquaglio.glowpad.core.network.pairing.grantPairing
 import com.lucaquaglio.glowpad.core.network.pairing.requestPairing
+import com.lucaquaglio.glowpad.core.network.power.powerState
 import java.io.IOException
 import java.security.GeneralSecurityException
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -87,8 +89,7 @@ internal class DefaultPairingRepository @Inject constructor(
 
     override suspend fun start(host: String, name: String): TvResult<Long> = mutex.withLock {
         attempt.getAndSet(null)?.client?.close()
-        val deviceId = storage { store.deviceId() } ?: return@withLock TvResult.Failure(TvError.Storage)
-        val device = PairingDevice(id = deviceId, deviceName = deviceName())
+        val device = PairingDevice(id = newDeviceId(), deviceName = deviceName())
         lateinit var next: Attempt
         val client = clients.create(
             host = host,
@@ -100,9 +101,13 @@ internal class DefaultPairingRepository @Inject constructor(
         when (val result = client.requestPairing(device)) {
             is TvResult.Success -> {
                 next.challenge = result.value
+                Log.i(TAG, "The TV shows a code, valid for ${result.value.timeoutSeconds} s")
                 TvResult.Success(next.id)
             }
-            is TvResult.Failure -> result
+            is TvResult.Failure -> {
+                Log.w(TAG, "The TV showed no code: ${result.error}")
+                result
+            }
         }
     }
 
@@ -110,8 +115,17 @@ internal class DefaultPairingRepository @Inject constructor(
         val current = attempt.get()
         val challenge = current?.challenge ?: return@withLock TvResult.Failure(TvError.PairingRefused(NOT_STARTED))
         val tv = current.granted ?: when (val result = current.client.grantPairing(current.device, challenge, pin)) {
-            is TvResult.Failure -> return@withLock result
+            is TvResult.Failure -> {
+                Log.w(TAG, "The TV did not confirm the code: ${result.error}")
+                return@withLock result
+            }
             is TvResult.Success -> {
+                // Some refusals only show up now: without this check the app would open a remote that can't work.
+                val check = current.client.powerState()
+                if (check is TvResult.Failure) Log.w(TAG, "First request after pairing: ${check.error}")
+                if (check == TvResult.Failure(TvError.Unauthorized)) {
+                    return@withLock TvResult.Failure(TvError.Unauthorized)
+                }
                 val certificate = current.certificate
                     ?: return@withLock TvResult.Failure(TvError.Protocol("The TV's certificate was not seen"))
                 PairedTv(
@@ -126,6 +140,7 @@ internal class DefaultPairingRepository @Inject constructor(
         }
         storage { store.save(tv) } ?: return@withLock TvResult.Failure(TvError.Storage)
         if (attempt.compareAndSet(current, null)) current.client.close()
+        Log.i(TAG, "Paired and saved")
         TvResult.Success(tv)
     }
 
@@ -148,6 +163,12 @@ internal class DefaultPairingRepository @Inject constructor(
         null
     }
 
+    /**
+     * A new id for every pairing. A 65OLED803 granted a second pairing to an id and then refused its new key, as if
+     * it had kept the first one.
+     */
+    private fun newDeviceId() = UUID.randomUUID().toString().replace("-", "").take(DEVICE_ID_LENGTH)
+
     private fun deviceName(): String = listOf(Build.MANUFACTURER, Build.MODEL)
         .filterNot { it.isNullOrBlank() }
         .joinToString(" ")
@@ -156,5 +177,6 @@ internal class DefaultPairingRepository @Inject constructor(
     private companion object {
         const val TAG = "Pairing"
         const val NOT_STARTED = "NOT_STARTED"
+        const val DEVICE_ID_LENGTH = 16
     }
 }

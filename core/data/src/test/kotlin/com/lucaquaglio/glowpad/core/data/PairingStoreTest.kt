@@ -64,14 +64,6 @@ class PairingStoreTest {
     }
 
     @Test
-    fun `the device id is created once`() = runTest {
-        val file = File(folder.root, "c.bin")
-        val first = store(file).deviceId()
-        assertEquals(16, first.length)
-        assertEquals(first, store(file).deviceId())
-    }
-
-    @Test
     fun `a file the key can't open starts over`() = runTest {
         val file = File(folder.root, "d.bin")
         store(file).save(tv)

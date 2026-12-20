@@ -9,8 +9,8 @@ its own: **what you do in the app goes to your TV, over your own network, and no
 
 - The commands you give: keys, volume, Ambilight, sources and apps.
 - The APK you choose to install, and a public key that the TV asks you to trust. This connection isn't encrypted.
-- When you pair: the code shown on the TV, your phone's make and model (so that the TV can list it) and a random ID that the
-  app makes for itself.
+- When you pair: the code shown on the TV, your phone's make and model (so that the TV can list it) and a random ID,
+  new for each pairing.
 
 To find the TV, the app looks for devices on your local network. What it finds stays on your phone.
 
