@@ -8,8 +8,8 @@ its own: **what you do in the app goes to your TV, over your own network, and no
 ## What the app sends to your TV
 
 - The commands you give: keys, volume, Ambilight, sources and apps.
-- When you pair: the code shown on the TV, your phone's make and model (so that the TV can list it) and a random ID that the
-  app makes for itself.
+- When you pair: the code shown on the TV, your phone's make and model (so that the TV can list it) and a random ID,
+  new for each pairing.
 
 To find the TV, the app looks for devices on your local network. What it finds stays on your phone.
 

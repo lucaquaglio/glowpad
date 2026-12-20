@@ -10,7 +10,7 @@ import com.lucaquaglio.glowpad.core.network.discovery.Ssdp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.Inet4Address
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -62,11 +62,10 @@ internal class NetworkTvAnnouncements @Inject constructor(@ApplicationContext pr
             close()
             return@callbackFlow
         }
-        val resolveExecutor = Executors.newSingleThreadExecutor()
         val pending = ConcurrentHashMap.newKeySet<Any>()
         val listener = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(service: NsdServiceInfo) {
-                resolve(nsd, service, resolveExecutor, pending) { host -> trySend(host) }
+                resolve(nsd, service, pending) { host -> trySend(host) }
             }
 
             override fun onDiscoveryStarted(serviceType: String) = Unit
@@ -84,24 +83,17 @@ internal class NetworkTvAnnouncements @Inject constructor(@ApplicationContext pr
         nsd.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, listener)
         awaitClose {
             stopQuietly { nsd.stopServiceDiscovery(listener) }
-            // Callbacks still waiting for a resolution would stay registered after the executor is gone.
+            // Callbacks still waiting for a resolution would stay registered after the search.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 pending.forEach { callback ->
                     stopQuietly { nsd.unregisterServiceInfoCallback(callback as NsdManager.ServiceInfoCallback) }
                 }
             }
-            resolveExecutor.shutdown()
         }
     }
 
     @Suppress("DEPRECATION")
-    private fun resolve(
-        nsd: NsdManager,
-        service: NsdServiceInfo,
-        executor: java.util.concurrent.Executor,
-        pending: MutableSet<Any>,
-        onHost: (String) -> Unit,
-    ) {
+    private fun resolve(nsd: NsdManager, service: NsdServiceInfo, pending: MutableSet<Any>, onHost: (String) -> Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val callback = object : NsdManager.ServiceInfoCallback {
                 override fun onServiceUpdated(info: NsdServiceInfo) {
@@ -121,7 +113,7 @@ internal class NetworkTvAnnouncements @Inject constructor(@ApplicationContext pr
                 override fun onServiceInfoCallbackUnregistered() = Unit
             }
             pending.add(callback)
-            nsd.registerServiceInfoCallback(service, executor, callback)
+            nsd.registerServiceInfoCallback(service, DIRECT, callback)
         } else {
             nsd.resolveService(
                 service,
@@ -146,6 +138,12 @@ internal class NetworkTvAnnouncements @Inject constructor(@ApplicationContext pr
     }
 
     private companion object {
+        /**
+         * Runs callbacks on NsdManager's own thread; they only pass an address on. Android still delivers some after
+         * the search has stopped, and an executor that was shut down by then would crash the app.
+         */
+        val DIRECT = Executor { it.run() }
+
         /**
          * The WI-04 spike on a 65OLED803 saw `_philipstv_s_rpc` and `_androidtvremote2` answer within 10 ms;
          * `_philipstv_rpc` (older, HTTP-only sets) did not answer but costs nothing to ask.

@@ -25,6 +25,8 @@ class PairingRepositoryTest {
     private val store = FakeStore()
     private var grantAnswer = """{"error_id":"SUCCESS"}"""
     private val pins = mutableListOf<String>()
+    private val deviceIds = mutableListOf<String>()
+    private var refuseKey = false
 
     private val clients = PairingClientFactory { host, credentials, onCertificateSeen ->
         JointSpaceClient(
@@ -32,13 +34,24 @@ class PairingRepositoryTest {
             engine = MockEngine { request ->
                 onCertificateSeen("cd".repeat(32))
                 val body = String(request.body.toByteArray())
-                val answer = if (request.url.encodedPath.endsWith("pair/request")) {
-                    """{"error_id":"SUCCESS","auth_key":"k3y","timestamp":42,"timeout":60}"""
-                } else {
-                    pins += Regex(""""pin":"(\d+)"""").find(body)!!.groupValues[1]
-                    grantAnswer
+                val path = request.url.encodedPath
+                val answer = when {
+                    path.endsWith("pair/request") -> {
+                        deviceIds += Regex(""""id":"(\w+)"""").find(body)!!.groupValues[1]
+                        """{"error_id":"SUCCESS","auth_key":"k3y","timestamp":42,"timeout":60}"""
+                    }
+                    path.endsWith("pair/grant") -> {
+                        pins += Regex(""""pin":"(\d+)"""").find(body)!!.groupValues[1]
+                        grantAnswer
+                    }
+                    else -> """{"powerstate":"On"}"""
                 }
-                respond(answer, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                val status = if (refuseKey && path.endsWith("powerstate")) {
+                    HttpStatusCode.Unauthorized
+                } else {
+                    HttpStatusCode.OK
+                }
+                respond(answer, status, headersOf(HttpHeaders.ContentType, "application/json"))
             },
             credentials = credentials,
         )
@@ -53,7 +66,7 @@ class PairingRepositoryTest {
         val expected = PairedTv(
             "192.168.1.20",
             "Philips 65OLED803",
-            "dev0123456789abc",
+            deviceIds.single(),
             "k3y",
             "cd".repeat(32),
             pairedAtMillis = result.value.pairedAtMillis,
@@ -69,6 +82,25 @@ class PairingRepositoryTest {
         grantAnswer = """{"error_id":"INVALID_PIN"}"""
         repository.start("192.168.1.20", "Philips 65OLED803")
         assertEquals(TvResult.Failure(TvError.WrongPin), repository.confirm("0000"))
+        assertNull(store.current.value)
+    }
+
+    @Test
+    fun `every pairing uses a new device id`() = runTest {
+        repeat(2) {
+            repository.start("192.168.1.20", "Philips 65OLED803")
+            assertTrue(repository.confirm("1234") is TvResult.Success)
+        }
+        assertEquals(2, deviceIds.toSet().size)
+        assertTrue(deviceIds.all { it.length == 16 })
+        assertEquals(deviceIds.last(), store.current.value?.deviceId)
+    }
+
+    @Test
+    fun `a key the TV refuses right after the grant is not saved`() = runTest {
+        refuseKey = true
+        repository.start("192.168.1.20", "Philips 65OLED803")
+        assertEquals(TvResult.Failure(TvError.Unauthorized), repository.confirm("1234"))
         assertNull(store.current.value)
     }
 
@@ -99,8 +131,6 @@ class PairingRepositoryTest {
         val current = MutableStateFlow<PairedTv?>(null)
         var failSave = false
         override val currentTv = current
-
-        override suspend fun deviceId() = "dev0123456789abc"
 
         override suspend fun save(tv: PairedTv) {
             if (failSave) throw java.io.IOException("disk full")

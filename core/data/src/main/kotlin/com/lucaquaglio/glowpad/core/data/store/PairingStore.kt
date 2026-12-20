@@ -7,7 +7,6 @@ import com.lucaquaglio.glowpad.core.model.PairedTv
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.GeneralSecurityException
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -22,9 +21,6 @@ interface PairingStore {
     /** The TV the remote talks to, or null before the first pairing. */
     val currentTv: Flow<PairedTv?>
 
-    /** This phone's id towards every TV, created once and kept. */
-    suspend fun deviceId(): String
-
     /** Saves [tv] (replacing an earlier pairing with the same TV) and makes it the current one. */
     suspend fun save(tv: PairedTv)
 }
@@ -32,7 +28,6 @@ interface PairingStore {
 /** Everything the store keeps, serialized to JSON and then encrypted as one blob. */
 @Serializable
 internal data class StoredPairings(
-    @SerialName("device_id") val deviceId: String? = null,
     @SerialName("tvs") val tvs: List<StoredTv> = emptyList(),
     /** Only read: older versions wrote it instead of [currentId]. */
     @SerialName("current") val currentHost: String? = null,
@@ -82,10 +77,6 @@ internal class DataStorePairingStore @Inject constructor(private val dataStore: 
     PairedTvs {
     override val currentTv: Flow<PairedTv?> = dataStore.data.map { it.current?.toModel() }
 
-    // DataStore skips the write when the value is unchanged, so this only writes the first time.
-    override suspend fun deviceId(): String =
-        dataStore.updateData { if (it.deviceId != null) it else it.copy(deviceId = newDeviceId()) }.deviceId!!
-
     override suspend fun save(tv: PairedTv) = update { it.save(tv.toStored()) }
 
     override val all: Flow<List<PairedTv>> = dataStore.data.map { stored -> stored.tvs.map { it.toModel() } }
@@ -100,12 +91,6 @@ internal class DataStorePairingStore @Inject constructor(private val dataStore: 
 
     private suspend fun update(change: (StoredPairings) -> StoredPairings) {
         dataStore.updateData { change(it) }
-    }
-
-    private fun newDeviceId() = UUID.randomUUID().toString().replace("-", "").take(DEVICE_ID_LENGTH)
-
-    private companion object {
-        const val DEVICE_ID_LENGTH = 16
     }
 }
 
