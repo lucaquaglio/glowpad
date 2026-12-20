@@ -245,8 +245,6 @@ class TvConnectionTest {
         val tv = MutableStateFlow<PairedTv?>(null)
         override val currentTv = tv
 
-        override suspend fun deviceId() = "dev"
-
         override suspend fun save(tv: PairedTv) {
             this.tv.value = tv
         }

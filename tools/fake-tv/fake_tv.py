@@ -203,7 +203,8 @@ class Handler(BaseHTTPRequestHandler):
         if auth.get("pin") != pin or auth.get("auth_signature") != expected:
             TV.event("PAIRING: wrong PIN")
             return self.send_json(200, {"error_id": "INVALID_PIN", "error_text": "Pairing failed"})
-        TV.users[device_id] = auth_key
+        # Like the 65OLED803 seems to do: a phone id that is already paired keeps its first key.
+        TV.users.setdefault(device_id, auth_key)
         del TV.pending[device_id]
         # Write a sibling file and swap it in, so a kill mid-write can't leave a truncated users.json.
         temporary = TV.users_file + ".tmp"
