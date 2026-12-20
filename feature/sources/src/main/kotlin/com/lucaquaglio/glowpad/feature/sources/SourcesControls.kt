@@ -30,9 +30,15 @@ import com.lucaquaglio.glowpad.core.designsystem.component.SelectableTile
 import com.lucaquaglio.glowpad.core.designsystem.component.TextKey
 import com.lucaquaglio.glowpad.core.designsystem.theme.GlowpadColors
 
-/** The Sources tab: the TV's inputs. Goes below the header and the mini TV. */
+/** The Sources tab: the TV's inputs and apps. Goes below the header and the mini TV. */
 @Composable
-fun SourcesControls(state: SourcesState, enabled: Boolean, accent: Color, viewModel: SourcesViewModel) {
+fun SourcesControls(
+    state: SourcesState,
+    enabled: Boolean,
+    accent: Color,
+    onInstall: () -> Unit,
+    viewModel: SourcesViewModel,
+) {
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(viewModel, haptics) {
         viewModel.failures.collect { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
@@ -53,6 +59,7 @@ fun SourcesControls(state: SourcesState, enabled: Boolean, accent: Color, viewMo
             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
             viewModel.open(it)
         },
+        onInstall = onInstall,
     )
 }
 
@@ -64,6 +71,7 @@ internal fun SourcesContent(
     onInput: (TvInput) -> Unit,
     onList: () -> Unit,
     onApp: (SourceApp) -> Unit,
+    onInstall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -103,6 +111,12 @@ internal fun SourcesContent(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         )
         AppsGrid(state.apps, enabled, accent, onApp)
+        TextKey(
+            label = stringResource(R.string.sources_install),
+            onClick = onInstall,
+            // Also while the remote isn't connected: installing takes another way to the TV.
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        )
     }
 }
 

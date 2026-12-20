@@ -75,6 +75,7 @@ dependencies {
     implementation(projects.feature.remote)
     implementation(projects.feature.ambilight)
     implementation(projects.feature.sources)
+    implementation(projects.feature.install)
     implementation(projects.feature.tiles)
     implementation(projects.feature.widget)
 

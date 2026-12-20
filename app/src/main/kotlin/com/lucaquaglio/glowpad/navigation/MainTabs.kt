@@ -39,6 +39,7 @@ private enum class MainTab(@param:StringRes val title: Int) {
 internal fun MainTabs(
     onPairAgain: () -> Unit,
     onTvs: () -> Unit,
+    onInstall: () -> Unit,
     ambilight: AmbilightViewModel = hiltViewModel(),
     sources: SourcesViewModel = hiltViewModel(),
 ) {
@@ -58,7 +59,7 @@ internal fun MainTabs(
             otherTab = when (tab) {
                 MainTab.Remote -> null
                 MainTab.Ambilight -> { enabled -> AmbilightControls(state, enabled, ambilight) }
-                MainTab.Sources -> { enabled -> SourcesControls(inputs, enabled, state.accent, sources) }
+                MainTab.Sources -> { enabled -> SourcesControls(inputs, enabled, state.accent, onInstall, sources) }
             },
         )
         GlowpadTabBar(

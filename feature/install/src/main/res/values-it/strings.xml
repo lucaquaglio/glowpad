@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_title">Installa un\'app su %1$s</string>
+    <string name="install_guide_title">Prepara la TV, solo la prima volta</string>
+    <string-array name="install_guide">
+        <item>Sulla TV apri Impostazioni, Impostazioni Android, Informazioni. Premi OK sette volte su Build.</item>
+        <item>Torna indietro, apri Opzioni sviluppatore e attiva Debug USB. Se c\'è anche Debug di rete, attiva pure quello.</item>
+        <item>Scegli qui un APK e avvia. Quando la TV chiede se consentire il debug, spunta “Consenti sempre” e accetta.</item>
+    </string-array>
+    <string name="install_guide_after">I nomi dei menu possono cambiare da una TV all\'altra. Installa solo app di cui ti fidi e disattiva il debug quando non ti serve.</string>
+    <string name="install_pick">Scegli un APK</string>
+    <string name="install_pick_another">Scegli un altro APK</string>
+    <string name="install_start">Installa sulla TV</string>
+    <string name="install_cancel">Annulla</string>
+    <string name="install_not_an_apk">Questo file non è un APK, oppure il telefono non riesce a leggerlo.</string>
+    <string name="install_connecting">Mi collego alla TV…</string>
+    <string name="install_approve">Guarda la TV: spunta “Consenti sempre” e accetta la richiesta.</string>
+    <string name="install_sending">Invio l\'app. Resta su questa schermata fino alla fine.</string>
+    <string name="install_installing">La TV sta installando l\'app…</string>
+    <string name="install_done">Installata. La trovi tra le app della TV.</string>
+    <string name="install_error_unreachable">La TV non accetta il collegamento. Controlla che sia accesa e che Debug USB sia attivo.</string>
+    <string name="install_error_not_approved">La richiesta non è stata accettata sulla TV. Riprova e accettala lì.</string>
+    <string name="install_error_unsupported">Questa TV non permette di installare app in questo modo.</string>
+    <string name="install_error_interrupted">Il collegamento con la TV si è interrotto. Riprova.</string>
+    <string name="install_error_unreadable">Il telefono non è riuscito a leggere il file. Sceglilo di nuovo.</string>
+    <string name="install_error_storage">Il telefono non è riuscito a salvare la chiave per la TV. Libera un po\' di spazio e riprova.</string>
+    <string name="install_refused">La TV ha rifiutato l\'app: %1$s</string>
+    <string name="install_refused_abi">Questa app non è fatta per il processore della TV. Cerca un\'altra versione, per esempio armeabi-v7a.</string>
+    <string name="install_refused_old_android">Questa app richiede un Android più recente di quello della TV.</string>
+    <string name="install_refused_space">La TV non ha abbastanza spazio libero.</string>
+    <string name="install_refused_split">Questo APK è solo una parte dell\'app. Cerca un APK unico e completo.</string>
+    <string name="install_refused_signature">La TV ha già questa app da un\'altra fonte. Prima disinstallala dalla TV.</string>
+    <string name="install_refused_downgrade">La TV ha già una versione più recente di questa app.</string>
+</resources>

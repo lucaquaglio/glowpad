@@ -17,6 +17,8 @@ import com.lucaquaglio.glowpad.core.data.discovery.NetworkTvDiscovery
 import com.lucaquaglio.glowpad.core.data.discovery.SocketLanScan
 import com.lucaquaglio.glowpad.core.data.discovery.TvAnnouncements
 import com.lucaquaglio.glowpad.core.data.discovery.TvDiscovery
+import com.lucaquaglio.glowpad.core.data.install.AdbApkInstaller
+import com.lucaquaglio.glowpad.core.data.install.ApkInstaller
 import com.lucaquaglio.glowpad.core.data.pairing.DefaultPairingClientFactory
 import com.lucaquaglio.glowpad.core.data.pairing.DefaultPairingRepository
 import com.lucaquaglio.glowpad.core.data.pairing.PairingClientFactory
@@ -102,6 +104,9 @@ internal interface DataModule {
 
     @Binds
     fun inputSelector(impl: ConnectionInputSelector): InputSelector
+
+    @Binds
+    fun apkInstaller(impl: AdbApkInstaller): ApkInstaller
 
     @Binds
     fun ambilightRepository(impl: ConnectionAmbilightRepository): AmbilightRepository
