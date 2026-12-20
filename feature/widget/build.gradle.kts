@@ -1,6 +1,6 @@
 plugins {
-    alias(libs.plugins.telecomando.android.library.compose)
-    alias(libs.plugins.telecomando.hilt)
+    alias(libs.plugins.glowpad.android.library.compose)
+    alias(libs.plugins.glowpad.hilt)
 }
 
 dependencies {

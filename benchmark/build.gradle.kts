@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.lucaquaglio.telecomando.benchmark"
+    namespace = "com.lucaquaglio.glowpad.benchmark"
     compileSdk = 37
     compileSdkMinor = 2
     targetProjectPath = ":app"

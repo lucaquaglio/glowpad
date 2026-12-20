@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.telecomando.jvm.library)
+    alias(libs.plugins.glowpad.jvm.library)
     alias(libs.plugins.kotlin.serialization)
 }
 

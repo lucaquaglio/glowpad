@@ -4,7 +4,7 @@ Paste these texts into the Play Console. `python3 docs/store/check.py` checks th
 
 ## en-US title
 
-Glowpad
+Glowpad: Remote for Philips TV
 
 ## en-US short description
 
@@ -30,7 +30,7 @@ This is an independent app. It is not made, endorsed or supported by Philips, TP
 
 ## it-IT title
 
-Glowpad
+Glowpad per TV Philips
 
 ## it-IT short description
 

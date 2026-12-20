@@ -1,6 +1,6 @@
 plugins {
-    alias(libs.plugins.telecomando.android.application.compose)
-    alias(libs.plugins.telecomando.hilt)
+    alias(libs.plugins.glowpad.android.application.compose)
+    alias(libs.plugins.glowpad.hilt)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
 }
@@ -20,10 +20,10 @@ val uploadKey = listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_P
     .takeIf { it.size == 4 }
 
 android {
-    namespace = "com.lucaquaglio.telecomando"
+    namespace = "com.lucaquaglio.glowpad"
 
     defaultConfig {
-        applicationId = "com.lucaquaglio.telecomando"
+        applicationId = "com.lucaquaglio.glowpad"
         versionCode = releaseCode
         versionName = releaseVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

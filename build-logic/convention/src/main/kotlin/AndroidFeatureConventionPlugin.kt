@@ -1,6 +1,6 @@
-import com.lucaquaglio.telecomando.buildlogic.lib
-import com.lucaquaglio.telecomando.buildlogic.libs
-import com.lucaquaglio.telecomando.buildlogic.pluginId
+import com.lucaquaglio.glowpad.buildlogic.lib
+import com.lucaquaglio.glowpad.buildlogic.libs
+import com.lucaquaglio.glowpad.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
@@ -8,8 +8,8 @@ import org.gradle.kotlin.dsl.dependencies
 /** A feature module: Compose UI + Hilt ViewModels + the shared design system and data layer. */
 class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply(libs.pluginId("telecomando-android-library-compose"))
-        pluginManager.apply(libs.pluginId("telecomando-hilt"))
+        pluginManager.apply(libs.pluginId("glowpad-android-library-compose"))
+        pluginManager.apply(libs.pluginId("glowpad-hilt"))
         pluginManager.apply(libs.pluginId("kotlin-serialization"))
         dependencies {
             add("implementation", project(":core:designsystem"))
