@@ -30,7 +30,14 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 class TvConnectionTest {
-    private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
+    private val tv = PairedTv(
+        "192.168.1.20",
+        "Philips 65OLED803",
+        "dev",
+        "key",
+        "ab".repeat(32),
+        macAddresses = listOf("aa:bb:cc:00:11:22"),
+    )
     private val store = FakeStore()
 
     /** What the fake TV answers: "On", "Standby", 401, or null for nothing listening. */
@@ -38,6 +45,8 @@ class TvConnectionTest {
     private var calls = 0
     private var created = 0
     private var searches = 0
+    private var macRequests = 0
+    private var failedMacRequests = 0
 
     /** The engine runs on the test scheduler, so virtual time covers the requests too. */
     private fun TestScope.clients() = TvClientFactory { paired ->
@@ -46,7 +55,17 @@ class TvConnectionTest {
             endpoint = TvEndpoint(paired.host),
             engine = MockEngine.create {
                 dispatcher = StandardTestDispatcher(testScheduler)
-                addHandler {
+                addHandler { request ->
+                    if (request.url.encodedPath.endsWith("network/devices")) {
+                        macRequests++
+                        if (macRequests <= failedMacRequests) throw ConnectException("refused")
+                        return@addHandler respond(
+                            """[{"id":"eth0","type":"Ethernet","mac":"AA:BB:CC:00:11:22"},""" +
+                                """{"id":"wlan0","type":"Wifi","mac":"aa:bb:cc:00:11:33"}]""",
+                            HttpStatusCode.OK,
+                            headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
                     calls++
                     when (val a = answer) {
                         null -> throw ConnectException("refused")
@@ -83,6 +102,34 @@ class TvConnectionTest {
         val connection = connection()
         runCurrent()
         assertEquals(ConnectionState.Connected(tv), connection.state.value)
+    }
+
+    @Test
+    fun `a TV's hardware addresses are learnt once, without breaking the link`() = runTest {
+        val unknown = tv.copy(macAddresses = emptyList())
+        store.tv.value = unknown
+        val connection = connection()
+        runCurrent()
+        val learnt = unknown.copy(macAddresses = listOf("aa:bb:cc:00:11:22", "aa:bb:cc:00:11:33"))
+        assertEquals(ConnectionState.Connected(learnt), connection.state.value)
+        assertEquals(1, created)
+        advanceTimeBy(3_100)
+        assertEquals(1, macRequests)
+    }
+
+    @Test
+    fun `a failed request for the hardware addresses is tried again later`() = runTest {
+        val unknown = tv.copy(macAddresses = emptyList())
+        store.tv.value = unknown
+        failedMacRequests = 1
+        val connection = connection()
+        runCurrent()
+        assertEquals(emptyList<String>(), connection.state.value.tv?.macAddresses)
+        advanceTimeBy(20_000)
+        assertEquals(1, macRequests)
+        advanceTimeBy(15_000)
+        assertEquals(2, macRequests)
+        assertEquals(listOf("aa:bb:cc:00:11:22", "aa:bb:cc:00:11:33"), connection.state.value.tv?.macAddresses)
     }
 
     @Test
@@ -247,6 +294,10 @@ class TvConnectionTest {
 
         override suspend fun save(tv: PairedTv) {
             this.tv.value = tv
+        }
+
+        override suspend fun rememberMacAddresses(id: String, macs: List<String>) {
+            tv.value = tv.value?.takeIf { it.id == id }?.copy(macAddresses = macs) ?: tv.value
         }
     }
 }

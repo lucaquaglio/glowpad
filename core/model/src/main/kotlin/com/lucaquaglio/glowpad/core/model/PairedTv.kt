@@ -14,6 +14,11 @@ data class PairedTv(
     val certificateSha256: String,
     /** When the pairing finished, in epoch milliseconds. */
     val pairedAtMillis: Long = 0,
+    /**
+     * Hardware addresses of the TV's network adapters, wired first, for waking it from deep standby with Wake-on-LAN.
+     * Empty until the app has asked the TV, which it does the first time the TV answers.
+     */
+    val macAddresses: List<String> = emptyList(),
 ) {
     /**
      * Tells pairings apart whatever their address or name, and safe to keep outside the encrypted store: the key

@@ -12,6 +12,7 @@ import com.lucaquaglio.glowpad.core.data.remote.NowPlaying
 import com.lucaquaglio.glowpad.core.data.remote.TvLiveValues
 import com.lucaquaglio.glowpad.core.data.remote.TvNowPlaying
 import com.lucaquaglio.glowpad.core.data.remote.TvPower
+import com.lucaquaglio.glowpad.core.data.remote.WakeFailure
 import com.lucaquaglio.glowpad.core.network.TvError
 import com.lucaquaglio.glowpad.core.network.TvResult
 import com.lucaquaglio.glowpad.core.network.input.TvKey
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -75,6 +77,11 @@ class RemoteViewModel internal constructor(
     /** True from a tap on power until the TV reports its new state, which takes it up to 7 seconds. */
     val switchingPower: StateFlow<Boolean> = power.switching
 
+    /** Why the last tap on power couldn't wake the TV from deep standby, while it still doesn't answer. */
+    val wakeFailure: StateFlow<WakeFailure.Reason?> = combine(power.wakeFailure, connection) { failure, state ->
+        failure?.takeIf { state is ConnectionState.Offline && state.tv.id == it.tvId }?.reason
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
     private var presses = 0L
     private var pending = 0
 
@@ -99,7 +106,7 @@ class RemoteViewModel internal constructor(
         return result
     }
 
-    /** Off, or on from standby; ignored while the TV is still switching. */
+    /** Off, or on from standby or deep standby; ignored while the TV is still switching. */
     fun togglePower() {
         viewModelScope.launch { power.toggle(press = ::send) }
     }

@@ -136,5 +136,7 @@ class PairingRepositoryTest {
             if (failSave) throw java.io.IOException("disk full")
             current.value = tv
         }
+
+        override suspend fun rememberMacAddresses(id: String, macs: List<String>) = Unit
     }
 }

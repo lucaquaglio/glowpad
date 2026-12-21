@@ -48,6 +48,7 @@ import com.lucaquaglio.glowpad.core.data.remote.AppLaunch
 import com.lucaquaglio.glowpad.core.data.remote.AppShortcut
 import com.lucaquaglio.glowpad.core.data.remote.LiveValues
 import com.lucaquaglio.glowpad.core.data.remote.NowPlaying
+import com.lucaquaglio.glowpad.core.data.remote.WakeFailure
 import com.lucaquaglio.glowpad.core.designsystem.component.AmbilightGlow
 import com.lucaquaglio.glowpad.core.designsystem.component.DPad
 import com.lucaquaglio.glowpad.core.designsystem.component.DPadLabels
@@ -82,6 +83,7 @@ fun RemoteScreen(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val switchingPower by viewModel.switchingPower.collectAsStateWithLifecycle()
+    val wakeFailure by viewModel.wakeFailure.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(viewModel, haptics) {
         viewModel.failures.collect { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
@@ -99,6 +101,7 @@ fun RemoteScreen(
         onApp = viewModel::open,
         onPower = viewModel::togglePower,
         switchingPower = switchingPower,
+        wakeFailure = wakeFailure,
         onPairAgain = onPairAgain,
         onTvs = onTvs,
         hasNetworkPermission = network.granted,
@@ -125,6 +128,7 @@ fun RemoteContent(
     live: LiveValues = LiveValues(),
     nowPlaying: NowPlaying? = null,
     switchingPower: Boolean = false,
+    wakeFailure: WakeFailure.Reason? = null,
     hasNetworkPermission: Boolean = true,
     onRequestPermission: () -> Unit = {},
     glow: AmbilightGlow = AmbilightGlow.None,
@@ -200,7 +204,13 @@ fun RemoteContent(
             else -> {
                 if (connection is ConnectionState.Offline) {
                     Prompt(
-                        body = stringResource(R.string.remote_offline_body),
+                        body = stringResource(
+                            when (wakeFailure) {
+                                null -> R.string.remote_offline_body
+                                WakeFailure.Reason.NoAnswer -> R.string.remote_wake_no_answer
+                                WakeFailure.Reason.UnknownAddress -> R.string.remote_wake_unknown_address
+                            },
+                        ),
                         action = stringResource(R.string.remote_find_again),
                         onAction = onPairAgain,
                     )
