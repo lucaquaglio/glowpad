@@ -28,11 +28,8 @@ internal fun PowerButton(
     val on = connection is ConnectionState.Connected
     val off = connection is ConnectionState.Standby || connection is ConnectionState.Offline
     val enabled = reachable && !switching && (on || off)
-    val label = when {
-        on -> R.string.remote_power_off
-        off -> R.string.remote_power_on
-        else -> R.string.remote_key_standby
-    }
+    // While the TV is off, "Turn the TV on" is the big button below: two with the same name confuse TalkBack.
+    val label = if (on) R.string.remote_power_off else R.string.remote_key_standby
     RemoteKey(
         onClick = onClick,
         modifier = modifier.size(48.dp),

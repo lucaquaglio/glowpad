@@ -77,6 +77,9 @@ class RemoteViewModel internal constructor(
     /** True from a tap on power until the TV reports its new state, which takes it up to 7 seconds. */
     val switchingPower: StateFlow<Boolean> = power.switching
 
+    /** True while that new state is on. */
+    val turningOn: StateFlow<Boolean> = power.turningOn
+
     /** Why the last tap on power couldn't wake the TV from deep standby, while it still doesn't answer. */
     val wakeFailure: StateFlow<WakeFailure.Reason?> = combine(power.wakeFailure, connection) { failure, state ->
         failure?.takeIf { state is ConnectionState.Offline && state.tv.id == it.tvId }?.reason

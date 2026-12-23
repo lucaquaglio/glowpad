@@ -50,6 +50,7 @@ class TvPowerTest {
         }
         assertEquals(listOf(TvKey.Standby), pressed)
         assertEquals(true, power.switching.value)
+        assertEquals(false, power.turningOn.value)
         connection.value = ConnectionState.Standby(tv)
         runCurrent()
         assertEquals(false, power.switching.value)
@@ -76,6 +77,7 @@ class TvPowerTest {
         launch { power.toggle(press = press) }
         runCurrent()
         assertEquals(true, power.switching.value)
+        assertEquals(true, power.turningOn.value)
         advanceTimeBy(4_100)
         assertEquals(3, wakes)
         assertEquals(3, retries)
@@ -84,6 +86,7 @@ class TvPowerTest {
         advanceTimeBy(10_000)
         assertEquals(3, wakes)
         assertEquals(false, power.switching.value)
+        assertEquals(false, power.turningOn.value)
         assertEquals(emptyList<TvKey>(), pressed)
         assertNull(power.wakeFailure.value)
     }
@@ -98,9 +101,11 @@ class TvPowerTest {
         runCurrent()
         assertEquals(listOf(TvKey.Standby), pressed)
         assertEquals(true, power.switching.value)
+        assertEquals(true, power.turningOn.value)
         connection.value = ConnectionState.Connected(wakeable)
         runCurrent()
         assertEquals(false, power.switching.value)
+        assertEquals(false, power.turningOn.value)
     }
 
     @Test

@@ -53,6 +53,10 @@ class TvPower(
     val switching: StateFlow<Boolean> get() = _switching.asStateFlow()
     private val _switching = MutableStateFlow(false)
 
+    /** True while [switching] is on its way to on, so a TV that drops off the network while turning off isn't. */
+    val turningOn: StateFlow<Boolean> get() = _turningOn.asStateFlow()
+    private val _turningOn = MutableStateFlow(false)
+
     /** Set when waking the TV from deep standby failed, cleared by the next tap. */
     val wakeFailure: StateFlow<WakeFailure?> get() = _wakeFailure.asStateFlow()
     private val _wakeFailure = MutableStateFlow<WakeFailure?>(null)
@@ -71,6 +75,7 @@ class TvPower(
         if (!wasOn && from !is ConnectionState.Standby) return
         if (!_switching.compareAndSet(expect = false, update = true)) return
         _wakeFailure.value = null
+        _turningOn.value = !wasOn
         val switched = scope.launch {
             withTimeoutOrNull(TIMEOUT) {
                 connection.first {
@@ -79,7 +84,10 @@ class TvPower(
                 }
             }
         }
-        switched.invokeOnCompletion { _switching.value = false }
+        switched.invokeOnCompletion {
+            _turningOn.value = false
+            _switching.value = false
+        }
         val result = withTimeoutOrNull(TIMEOUT) { press(TvKey.Standby) }
         if (result?.isRefusal() == true) switched.cancel()
         switched.join()
@@ -94,6 +102,7 @@ class TvPower(
         _wakeFailure.value = null
         var woken: ConnectionState? = null
         try {
+            _turningOn.value = true
             if (tv.macAddresses.isEmpty()) {
                 _wakeFailure.value = WakeFailure(tv.id, WakeFailure.Reason.UnknownAddress)
                 return
@@ -112,6 +121,7 @@ class TvPower(
             }
             if (woken == null) _wakeFailure.value = WakeFailure(tv.id, WakeFailure.Reason.NoAnswer)
         } finally {
+            _turningOn.value = false
             _switching.value = false
         }
         // Up, but only as far as networked standby: the screen needs the power key as well. Asked again now, because
