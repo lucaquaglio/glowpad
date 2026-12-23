@@ -22,7 +22,14 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class RemoteScreenshotTest {
-    private val tv = PairedTv("192.168.1.20", "Philips 65OLED803", "dev", "key", "ab".repeat(32))
+    private val tv = PairedTv(
+        "192.168.1.20",
+        "Philips 65OLED803",
+        "dev",
+        "key",
+        "ab".repeat(32),
+        macAddresses = listOf("00:11:22:33:44:55"),
+    )
 
     private val live = LiveValues(TvVolume(18), TvChannel("1", "Rai 1"))
 
@@ -33,6 +40,7 @@ class RemoteScreenshotTest {
         live: LiveValues = LiveValues(),
         allowed: Boolean = true,
         switchingPower: Boolean = false,
+        turningOn: Boolean = false,
         wakeFailure: WakeFailure.Reason? = null,
     ) = snapScreen(name) {
         RemoteContent(
@@ -44,6 +52,7 @@ class RemoteScreenshotTest {
             onApp = {},
             onPower = {},
             switchingPower = switchingPower,
+            turningOn = turningOn,
             wakeFailure = wakeFailure,
             onPairAgain = {},
             hasNetworkPermission = allowed,
@@ -93,6 +102,13 @@ class RemoteScreenshotTest {
 
     @Test
     fun offline() = snap("remote_offline", ConnectionState.Offline(tv))
+
+    @Test
+    fun turningOn() = snap("remote_turning_on", ConnectionState.Offline(tv), switchingPower = true, turningOn = true)
+
+    @Test
+    fun wakeAddressUnknown() =
+        snap("remote_wake_unknown_address", ConnectionState.Offline(tv.copy(macAddresses = emptyList())))
 
     @Test
     fun wakeFailed() =

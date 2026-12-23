@@ -83,6 +83,7 @@ fun RemoteScreen(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val switchingPower by viewModel.switchingPower.collectAsStateWithLifecycle()
+    val turningOn by viewModel.turningOn.collectAsStateWithLifecycle()
     val wakeFailure by viewModel.wakeFailure.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(viewModel, haptics) {
@@ -101,6 +102,7 @@ fun RemoteScreen(
         onApp = viewModel::open,
         onPower = viewModel::togglePower,
         switchingPower = switchingPower,
+        turningOn = turningOn,
         wakeFailure = wakeFailure,
         onPairAgain = onPairAgain,
         onTvs = onTvs,
@@ -128,6 +130,7 @@ fun RemoteContent(
     live: LiveValues = LiveValues(),
     nowPlaying: NowPlaying? = null,
     switchingPower: Boolean = false,
+    turningOn: Boolean = false,
     wakeFailure: WakeFailure.Reason? = null,
     hasNetworkPermission: Boolean = true,
     onRequestPermission: () -> Unit = {},
@@ -143,6 +146,10 @@ fun RemoteContent(
         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
         onKey(key)
     }
+    val power = {
+        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        onPower()
+    }
     // Each tab starts at the top instead of sharing one scroll position.
     val scroll = rememberSaveable(tab, saver = ScrollState.Saver) { ScrollState(0) }
     Column(
@@ -155,7 +162,7 @@ fun RemoteContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RemoteHeader(connection, Modifier.weight(1f))
+            RemoteHeader(connection, Modifier.weight(1f), turningOn, blocked = !hasNetworkPermission)
             RemoteKey(onClick = onTvs, modifier = Modifier.size(48.dp), shape = CircleShape) {
                 Icon(
                     imageVector = GlowpadIcons.Settings,
@@ -167,10 +174,7 @@ fun RemoteContent(
                 connection = connection,
                 switching = switchingPower,
                 reachable = hasNetworkPermission,
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    onPower()
-                },
+                onClick = power,
             )
         }
         Column(
@@ -202,18 +206,12 @@ fun RemoteContent(
                 onAction = onPairAgain,
             )
             else -> {
-                if (connection is ConnectionState.Offline) {
-                    Prompt(
-                        body = stringResource(
-                            when (wakeFailure) {
-                                null -> R.string.remote_offline_body
-                                WakeFailure.Reason.NoAnswer -> R.string.remote_wake_no_answer
-                                WakeFailure.Reason.UnknownAddress -> R.string.remote_wake_unknown_address
-                            },
-                        ),
-                        action = stringResource(R.string.remote_find_again),
-                        onAction = onPairAgain,
-                    )
+                val turnOn = TurnOn(turningOn, enabled = !switchingPower, onClick = power)
+                when (connection) {
+                    is ConnectionState.Standby -> TurnOnPrompt(stringResource(R.string.remote_standby_body), turnOn)
+                    is ConnectionState.Offline ->
+                        OfflinePrompt(connection.tv, wakeFailure, turnOn, onFind = onPairAgain)
+                    else -> Unit
                 }
                 if (otherTab != null) {
                     otherTab(awake)
@@ -381,9 +379,14 @@ private val keyLabels = mapOf(
 )
 
 @Composable
-fun RemoteHeader(connection: ConnectionState, modifier: Modifier = Modifier) {
+fun RemoteHeader(
+    connection: ConnectionState,
+    modifier: Modifier = Modifier,
+    turningOn: Boolean = false,
+    blocked: Boolean = false,
+) {
     val tv = connection.tv
-    val (label, color) = connection.status()
+    val (label, color) = connection.status(turningOn, blocked)
     val dot by animateColorAsState(color, label = "statusDot")
     val name = tv?.name.orEmpty()
     val description = stringResource(R.string.remote_status_description, name, label)
@@ -414,12 +417,21 @@ fun RemoteHeader(connection: ConnectionState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ConnectionState.status(): Pair<String, Color> = when (this) {
+private fun ConnectionState.status(turningOn: Boolean, blocked: Boolean): Pair<String, Color> = when (this) {
     ConnectionState.NoTv, is ConnectionState.Connecting ->
         stringResource(R.string.remote_status_connecting) to GlowpadColors.Standby
     is ConnectionState.Connected -> stringResource(R.string.remote_status_connected) to GlowpadColors.Connected
-    is ConnectionState.Standby -> stringResource(R.string.remote_status_standby) to GlowpadColors.Accent
-    is ConnectionState.Offline -> stringResource(R.string.remote_status_offline) to GlowpadColors.Standby
+    is ConnectionState.Standby -> stringResource(
+        if (turningOn) R.string.remote_status_turning_on else R.string.remote_status_standby,
+    ) to GlowpadColors.Accent
+    is ConnectionState.Offline -> stringResource(
+        when {
+            // Without the network permission, silence says nothing about the TV.
+            blocked -> R.string.remote_status_unreachable
+            turningOn -> R.string.remote_status_turning_on
+            else -> R.string.remote_status_offline
+        },
+    ) to GlowpadColors.Standby
     is ConnectionState.Unauthorized ->
         stringResource(R.string.remote_status_unauthorized) to MaterialTheme.colorScheme.error
     is ConnectionState.CertificateChanged ->
