@@ -13,8 +13,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.lucaquaglio.glowpad.feature.install.InstallScreen
-import com.lucaquaglio.glowpad.feature.install.navigation.InstallRoute
 import com.lucaquaglio.glowpad.feature.pairing.PairingScreen
 import com.lucaquaglio.glowpad.feature.pairing.PinScreen
 import com.lucaquaglio.glowpad.feature.pairing.TvsScreen
@@ -63,10 +61,10 @@ fun GlowpadApp(startRoute: NavKey, modifier: Modifier = Modifier) {
                             backStack.add(PairingRoute)
                         },
                         onTvs = { backStack.add(TvsRoute) },
-                        onInstall = { backStack.add(InstallRoute) },
+                        onInstall = installRoute?.let { route -> { backStack.add(route) } },
                     )
                 }
-                entry<InstallRoute> { InstallScreen() }
+                installEntry()
                 entry<TvsRoute> {
                     TvsScreen(
                         onAdd = { backStack.add(PairingRoute) },

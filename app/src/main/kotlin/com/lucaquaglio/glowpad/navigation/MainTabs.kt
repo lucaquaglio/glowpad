@@ -39,7 +39,7 @@ private enum class MainTab(@param:StringRes val title: Int) {
 internal fun MainTabs(
     onPairAgain: () -> Unit,
     onTvs: () -> Unit,
-    onInstall: () -> Unit,
+    onInstall: (() -> Unit)?,
     ambilight: AmbilightViewModel = hiltViewModel(),
     sources: SourcesViewModel = hiltViewModel(),
 ) {

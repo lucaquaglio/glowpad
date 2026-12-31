@@ -26,6 +26,9 @@ an approval.
 - ADB on port 5555 isn't encrypted, and the phone can't check which device answers there. The app sends only the APK that
   the user picked.
 - TVs older than Android 7, and TVs that offer only debugging with a pairing code, aren't supported.
+- Only debug builds have it. Google Play's
+  [rules](https://support.google.com/googleplay/android-developer/answer/16559646) ban installing apps without consent and
+  don't say whether this is fine with it, so the release build leaves the feature out.
 - Split apps (`.apks`, `.xapk`) aren't supported: the user needs a single, complete APK.
 
 ## Open points
