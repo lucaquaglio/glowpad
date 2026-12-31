@@ -46,4 +46,5 @@
     <string name="tvs_forget_title">Rimuovere %1$s?</string>
     <string name="tvs_forget_body">Per usarla di nuovo servirà un nuovo codice dal suo schermo.</string>
     <string name="tvs_forget_confirm">Rimuovi</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
 </resources>

@@ -16,8 +16,9 @@ To find the TV, the app looks for devices on your local network. What it finds s
 
 ## What the app keeps on your phone
 
-The address and name of the TVs you paired, the keys they gave, and the key used to install apps. These are encrypted
-with a key held by Android's Keystore, and left out of backups and of transfers to a new phone.
+The address and name of the TVs you paired, their hardware (MAC) addresses, used to turn them on, the keys they gave, and
+the key used to install apps. These are encrypted with a key held by Android's Keystore, and left out of backups and of
+transfers to a new phone. They stay there until you delete them.
 
 ## How to delete it
 
@@ -31,7 +32,7 @@ makers' policies.
 
 ## Contact
 
-CONTACT_EMAIL · Last updated: 2026-12-19
+Luca Quaglio, developer of Glowpad: <luca.quaglio@hotmail.it> · Last updated: 2026-12-31
 
 ---
 
@@ -52,8 +53,9 @@ Per trovare la TV, l'app cerca i dispositivi nella rete locale. Ciò che trova r
 
 ## Cosa conserva l'app sul telefono
 
-Indirizzo e nome delle TV abbinate, le chiavi che hanno fornito e quella usata per installare app. Sono cifrati con
-una chiave custodita dal Keystore di Android ed esclusi dai backup e dal trasferimento a un nuovo telefono.
+Indirizzo e nome delle TV abbinate, i loro indirizzi hardware (MAC), usati per accenderle, le chiavi che hanno fornito e
+quella usata per installare app. Sono cifrati con una chiave custodita dal Keystore di Android ed esclusi dai backup e dal
+trasferimento a un nuovo telefono. Restano lì finché non li elimini.
 
 ## Come eliminare questi dati
 
@@ -68,4 +70,4 @@ essa, seguono le informative dei rispettivi produttori.
 
 ## Contatti
 
-CONTACT_EMAIL · Ultimo aggiornamento: 19/12/2026
+Luca Quaglio, sviluppatore di Glowpad: <luca.quaglio@hotmail.it> · Ultimo aggiornamento: 31/12/2026

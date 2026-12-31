@@ -46,4 +46,5 @@
     <string name="tvs_forget_title">Forget %1$s?</string>
     <string name="tvs_forget_body">To control it again you\'ll need a new code from its screen.</string>
     <string name="tvs_forget_confirm">Forget</string>
+    <string name="privacy_policy">Privacy policy</string>
 </resources>

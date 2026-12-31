@@ -105,6 +105,7 @@ internal fun TvsContent(state: TvsState, actions: TvsActions, modifier: Modifier
             }
         }
         PrimaryButton(stringResource(R.string.tvs_add), actions.onAdd)
+        PrivacyPolicyLink(Modifier.align(Alignment.CenterHorizontally))
     }
     state.tvs.find { it.id == renaming }?.let { tv ->
         RenameDialog(tv, onRename = { actions.onRename(tv, it) }, onClose = { renaming = null })

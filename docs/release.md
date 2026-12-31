@@ -38,8 +38,16 @@ git push origin v0.1.0
    the first run, whose last step fails, and upload it in the Play Console. Then finish setting up the app and roll that
    release out to internal testing **before pushing another tag**: while the app is still a draft, Play refuses the
    releases that the workflow sends.
-6. **Declarations.** Play asks why the app uses a foreground service of type `connectedDevice`: it keeps the connection
-   to the TV while a command from a Quick Settings tile or the widget is sent.
+6. **Declarations.** The answers are in [`store/listing.md`](store/listing.md). For the foreground service of type
+   `connectedDevice` Play also wants a link to a video that shows a Quick Settings tile and the widget in use.
+
+## From internal testing to everyone
+
+Internal testing takes up to 100 testers, from a list of email addresses. A personal developer account created after
+November 13, 2023 must then run a **closed test with at least 12 testers, opted in for 14 days in a row**, before it can
+[apply for production access](https://support.google.com/googleplay/android-developer/answer/14151465). Google usually
+answers within seven days. Promote the release to the closed test, and later to production, by hand in the Play Console:
+the workflow only fills internal testing.
 
 ## A signed build on your computer
 
