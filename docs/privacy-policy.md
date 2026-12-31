@@ -8,16 +8,19 @@ its own: **what you do in the app goes to your TV, over your own network, and no
 ## What the app sends to your TV
 
 - The commands you give: keys, volume, Ambilight, sources and apps.
-- The APK you choose to install, and a public key that the TV asks you to trust. This connection isn't encrypted.
 - When you pair: the code shown on the TV, your phone's make and model (so that the TV can list it) and a random ID,
   new for each pairing.
+
+The version on Google Play sends nothing else. Debug builds made from the source code can also install an APK you choose:
+they send it, and a public key that the TV asks you to trust, over a connection that isn't encrypted.
 
 To find the TV, the app looks for devices on your local network. What it finds stays on your phone.
 
 ## What the app keeps on your phone
 
-The address and name of the TVs you paired, the keys they gave, and the key used to install apps. These are encrypted
-with a key held by Android's Keystore, and left out of backups and of transfers to a new phone.
+The address and name of the TVs you paired, their hardware (MAC) addresses, used to turn them on, and the keys they
+gave. Debug builds also keep the key used to install apps. These are encrypted with a key held by Android's Keystore, and
+left out of backups and of transfers to a new phone. They stay there until you delete them.
 
 ## How to delete it
 
@@ -31,7 +34,7 @@ makers' policies.
 
 ## Contact
 
-CONTACT_EMAIL · Last updated: 2026-12-19
+Luca Quaglio, developer of Glowpad: <luca.quaglio@hotmail.it> · Last updated: 2026-12-31
 
 ---
 
@@ -43,17 +46,19 @@ un proprio server: **ciò che fai nell'app arriva alla tua TV, attraverso la tua
 ## Cosa invia l'app alla TV
 
 - I comandi che dai: tasti, volume, Ambilight, sorgenti e app.
-- L'APK che scegli di installare e una chiave pubblica che la TV ti chiede di autorizzare. Questo collegamento non è
-  cifrato.
 - Durante l'abbinamento: il codice mostrato dalla TV, marca e modello del telefono (perché la TV possa elencarlo) e un ID
   casuale che l'app crea per sé.
+
+La versione su Google Play non invia altro. Le versioni di debug create dal codice sorgente possono anche installare un APK
+scelto da te: lo inviano, con una chiave pubblica che la TV ti chiede di autorizzare, su un collegamento non cifrato.
 
 Per trovare la TV, l'app cerca i dispositivi nella rete locale. Ciò che trova resta sul telefono.
 
 ## Cosa conserva l'app sul telefono
 
-Indirizzo e nome delle TV abbinate, le chiavi che hanno fornito e quella usata per installare app. Sono cifrati con
-una chiave custodita dal Keystore di Android ed esclusi dai backup e dal trasferimento a un nuovo telefono.
+Indirizzo e nome delle TV abbinate, i loro indirizzi hardware (MAC), usati per accenderle, e le chiavi che hanno fornito.
+Le versioni di debug conservano anche la chiave usata per installare app. Sono cifrati con una chiave
+custodita dal Keystore di Android ed esclusi dai backup e dal trasferimento a un nuovo telefono. Restano lì finché non li elimini.
 
 ## Come eliminare questi dati
 
@@ -68,4 +73,4 @@ essa, seguono le informative dei rispettivi produttori.
 
 ## Contatti
 
-CONTACT_EMAIL · Ultimo aggiornamento: 19/12/2026
+Luca Quaglio, sviluppatore di Glowpad: <luca.quaglio@hotmail.it> · Ultimo aggiornamento: 31/12/2026

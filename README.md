@@ -32,8 +32,8 @@ tracking, and no server in between.
 - 🎮 **Remote:** arrows, OK, Back, Home, Menu, volume, channels, mute and power. The phone's volume keys work too.
 - 🌈 **Ambilight:** follow the video or the audio, pick a fixed color, choose Lounge, and set the brightness.
 - 📺 **Sources and apps:** switch between TV, HDMI and USB, and open Netflix, YouTube or Prime Video.
-- 📦 **Install apps:** send an APK from the phone to the TV, once debugging is turned on there (not yet tried on the
-  real TV).
+- 📦 **Install apps:** send an APK from the phone to the TV, once debugging is turned on there. Only in debug builds, not
+  in the version for Google Play (not yet tried on the real TV).
 - ⚡ **Widget and Quick Settings tiles:** power, volume, mute and Ambilight without opening the app.
 - 🏠 **More than one TV:** pair them all and switch between them.
 - 🔒 **Private by design:** pairings are encrypted on the phone, and commands go only to your TV. See the

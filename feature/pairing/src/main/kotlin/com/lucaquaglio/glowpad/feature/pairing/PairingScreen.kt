@@ -131,6 +131,7 @@ fun PairingContent(
         } else {
             PermissionCard(onRequestPermission)
         }
+        PrivacyPolicyLink(Modifier.align(Alignment.CenterHorizontally))
     }
 }
 

@@ -75,9 +75,10 @@ dependencies {
     implementation(projects.feature.remote)
     implementation(projects.feature.ambilight)
     implementation(projects.feature.sources)
-    implementation(projects.feature.install)
     implementation(projects.feature.tiles)
     implementation(projects.feature.widget)
+    // Not in the version for Google Play, whose rules don't clearly allow installing an APK on the TV.
+    debugImplementation(projects.feature.install)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

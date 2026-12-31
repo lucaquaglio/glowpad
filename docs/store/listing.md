@@ -60,15 +60,16 @@ Questa è un'app indipendente. Non è realizzata, approvata o supportata da Phil
 | --- | --- |
 | App or game, price | App, free, category Tools |
 | Ads | No |
-| Data safety: collects or shares user data | No. Commands go straight to the user's own TV on the local network |
+| Data safety: collects or shares user data | No. Commands and pairing go straight to the user's own TV, over HTTPS that only the phone and the TV can read, which Play doesn't count as collecting |
 | App access | Needs a compatible TV; explain this to the reviewers and attach a short video |
 | Target audience | 18 and over, so that the rules for children's apps don't apply |
-| Foreground service `connectedDevice` | Keeps the connection to the TV while a command from a tile or the widget is sent |
-| Privacy policy | Public address of [`privacy-policy.md`](../privacy-policy.md) |
+| Foreground service `connectedDevice` | Keeps the connection to the TV while a command from a tile or the widget is sent. Play also wants a link to a video of a tile and the widget in use |
+| Privacy policy | <https://github.com/lucaquaglio/glowpad/blob/main/docs/privacy-policy.md>, the page the app links to |
 
 # Before publishing
 
-- Replace `CONTACT_EMAIL` in the privacy policy, and publish that page at a public address. This repository is private.
+- Installing an APK on the TV is left out of release builds, so the texts don't mention it. Before adding it, read
+  [ADR 0002](../adr/0002-install-apps-over-adb.md) and change the Data safety answers: the APK travels unencrypted.
 - Try the app on the real TV: every claim in the description so far rests on a simulated one, except HDMI 1, the source
   list, Ambilight and standby.
 - Turning the TV on from standby isn't confirmed on the real TV.

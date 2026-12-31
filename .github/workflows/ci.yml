@@ -42,7 +42,7 @@ jobs:
           testDebugUnitTest :core:model:test :core:network:test
           verifyRoborazziDebug
           lintDebug
-          :app:assembleDebug
+          :app:assembleDebug :app:compileReleaseKotlin
 
       # Test results are small: keep them on every run, so slow tests can be spotted.
       - name: Upload test results
